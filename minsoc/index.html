@@ -107,6 +107,15 @@
     }
     .admin-badge span { color: var(--green); margin-right: 6px; }
     .user-tools { display: flex; align-items: center; gap: 9px; }
+    .view-toggle {
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: #dce5ef;
+      background: transparent;
+      font-size: 11px;
+    }
+    .view-toggle:hover { border-color: var(--yellow); color: var(--yellow); }
     .logout-btn {
       padding: 8px 11px;
       border: 1px solid var(--line);
@@ -216,6 +225,27 @@
     .account-row { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid rgba(215,229,244,.08); border-radius: 9px; }
     .account-row .team-name { font-size: 12px; }
     .account-role { color: var(--muted); font-size: 10px; }
+    .settings-view { max-width: 1000px; margin: 30px auto 0; }
+    .stopwatch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin: 0 0 18px;
+      padding: 18px 21px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: rgba(16, 35, 58, .92);
+    }
+    .stopwatch-time {
+      color: var(--yellow);
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(26px, 5vw, 36px);
+      font-weight: 850;
+      letter-spacing: .04em;
+    }
+    .stopwatch-controls { display: flex; gap: 9px; }
+    .stopwatch-controls button { min-width: 88px; }
     .score-display { min-width: 62px; color: var(--yellow); text-align: center; font-size: 14px; font-weight: 850; }
     .team-row {
       display: flex;
@@ -365,8 +395,13 @@
       .login-card { padding: 23px; }
       .shell { padding: 0 15px 34px; }
       .topbar { min-height: 68px; }
+      .brand { min-width: 0; gap: 8px; }
+      .brand-name { font-size: 12px; }
+      .brand-caption { font-size: 8px; letter-spacing: .1em; }
       .brand-mark { width: 36px; height: 36px; }
-      .admin-badge { padding: 7px 9px; font-size: 10px; }
+      .user-tools { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+      .admin-badge { max-width: 145px; overflow: hidden; padding: 7px 9px; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+      .view-toggle, .logout-btn { padding: 7px 9px; font-size: 10px; }
       .hero { display: block; padding: 32px 0 22px; }
       .hero-meta { margin-top: 18px; }
       .meta-chip { padding: 8px 10px; font-size: 10px; }
@@ -380,6 +415,11 @@
       .card-head { padding: 16px; }
       .card-body { padding: 15px 16px 17px; }
       .account-form { grid-template-columns: minmax(0,1fr); }
+      .team-form { display: grid; grid-template-columns: minmax(0,1fr); }
+      .teams-foot { align-items: flex-start; flex-direction: column; }
+      .stopwatch { align-items: stretch; flex-direction: column; padding: 16px; }
+      .stopwatch-time { text-align: center; }
+      .stopwatch-controls button { flex: 1; }
     }
   </style>
 </head>
@@ -420,10 +460,12 @@
       </div>
       <div class="user-tools">
         <div class="admin-badge"><span>●</span><strong id="session-role">Panel Admin</strong></div>
+        <button class="view-toggle" id="view-toggle" type="button" hidden>Pengaturan</button>
         <button class="logout-btn" id="logout-btn" type="button">Keluar</button>
       </div>
     </header>
 
+    <div id="dashboard-view">
     <section class="hero">
       <div>
         <div class="eyebrow">Musim perdana · 2027</div>
@@ -440,6 +482,18 @@
       <article class="stat"><div><div class="stat-label">Total Tim</div><div class="stat-value" id="stat-teams">0</div></div><div class="stat-icon">♟</div></article>
       <article class="stat"><div><div class="stat-label">Total Pertandingan</div><div class="stat-value" id="stat-matches">0</div></div><div class="stat-icon">⚽</div></article>
       <article class="stat"><div><div class="stat-label">Pertandingan Selesai</div><div class="stat-value" id="stat-played">0</div></div><div class="stat-icon">✓</div></article>
+    </section>
+
+    <section class="stopwatch" aria-labelledby="stopwatch-heading">
+      <div>
+        <h2 class="card-title" id="stopwatch-heading"><span class="section-icon">◷</span>Stopwatch Pertandingan</h2>
+        <div class="card-subtitle">Waktu akan tetap tersimpan saat halaman dimuat ulang.</div>
+      </div>
+      <div class="stopwatch-time" id="stopwatch-time" role="timer" aria-live="off">00:00:00</div>
+      <div class="stopwatch-controls">
+        <button class="primary-btn" id="stopwatch-toggle" type="button">▶ Mulai</button>
+        <button class="secondary-btn" id="stopwatch-reset" type="button">↺ Reset</button>
+      </div>
     </section>
 
     <div class="layout">
@@ -462,27 +516,6 @@
               <span class="teams-count" id="team-count">0 tim terdaftar</span>
               <button class="secondary-btn" id="schedule-btn" type="button">↻ Buat Ulang Jadwal</button>
             </div>
-          </div>
-        </section>
-
-        <section class="card" id="accounts-card" aria-labelledby="accounts-heading" hidden>
-          <div class="card-head">
-            <div>
-              <h2 class="card-title" id="accounts-heading"><span class="section-icon">♙</span>Akun Pengunjung</h2>
-              <div class="card-subtitle">Akun ini hanya dapat melihat jadwal, skor, dan klasemen.</div>
-            </div>
-          </div>
-          <div class="card-body">
-            <form class="account-form" id="visitor-form">
-              <label>Username pengunjung
-                <input id="visitor-username" type="text" minlength="3" maxlength="24" pattern="[A-Za-z0-9._\-]+" placeholder="contoh: penonton01" required>
-              </label>
-              <label>Password awal
-                <input id="visitor-password" type="password" minlength="6" autocomplete="new-password" placeholder="Minimal 6 karakter" required>
-              </label>
-              <button class="primary-btn" type="submit">＋ Buat Akun</button>
-            </form>
-            <div class="account-list" id="account-list"></div>
           </div>
         </section>
 
@@ -517,12 +550,37 @@
       </section>
     </div>
     <p class="footer-note">Prototipe J'MOK Cup · Data dan akun hanya tersimpan di browser ini (localStorage).<br>Untuk digunakan bersama secara aman, hubungkan ke Supabase Auth dan terapkan kebijakan RLS.</p>
+    </div>
+
+    <section class="settings-view" id="settings-view" aria-labelledby="accounts-heading" hidden>
+      <section class="card" id="accounts-card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="accounts-heading"><span class="section-icon">♙</span>Akun Pengunjung</h2>
+            <div class="card-subtitle">Akun ini hanya dapat melihat jadwal, skor, dan klasemen.</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <form class="account-form" id="visitor-form">
+            <label>Username pengunjung
+              <input id="visitor-username" type="text" minlength="3" maxlength="24" pattern="[A-Za-z0-9._\-]+" placeholder="contoh: penonton01" required>
+            </label>
+            <label>Password awal
+              <input id="visitor-password" type="password" minlength="6" autocomplete="new-password" placeholder="Minimal 6 karakter" required>
+            </label>
+            <button class="primary-btn" type="submit">＋ Buat Akun</button>
+          </form>
+          <div class="account-list" id="account-list"></div>
+        </div>
+      </section>
+    </section>
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
     const STORAGE_KEY = "jmok-cup-tournament-v1";
     const ACCOUNTS_STORAGE_KEY = "jmok-cup-visitor-accounts-v1";
+    const STOPWATCH_STORAGE_KEY = "jmok-cup-stopwatch-v1";
     const initialTeams = [
       { id: "team-garuda", name: "Garuda FC" },
       { id: "team-bintang", name: "Bintang Timur" },
@@ -597,11 +655,21 @@
 
     let state;
     let accounts;
+    let stopwatch = { elapsedMs: 0, startedAt: null };
     try {
       state = loadState();
       const savedAccounts = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
       accounts = savedAccounts ? JSON.parse(savedAccounts) : [];
       if (!Array.isArray(accounts)) throw new Error("Format akun pengunjung di browser tidak valid.");
+      const savedStopwatch = localStorage.getItem(STOPWATCH_STORAGE_KEY);
+      if (savedStopwatch) {
+        const parsedStopwatch = JSON.parse(savedStopwatch);
+        if (!Number.isFinite(parsedStopwatch.elapsedMs) || parsedStopwatch.elapsedMs < 0 ||
+            (parsedStopwatch.startedAt !== null && !Number.isFinite(parsedStopwatch.startedAt))) {
+          throw new Error("Format stopwatch di browser tidak valid.");
+        }
+        stopwatch = parsedStopwatch;
+      }
     } catch (error) {
       document.body.innerHTML = '<main style="max-width:640px;margin:12vh auto;padding:24px;color:#fff;font-family:system-ui"><h1>Data aplikasi tidak dapat dibuka</h1><p>Periksa penyimpanan browser atau hapus data situs untuk memulai ulang.</p><p style="color:#ff8585"></p></main>';
       document.querySelector("main p:last-child").textContent = error.message;
@@ -628,6 +696,15 @@
       }
     }
 
+    function persistStopwatch() {
+      try {
+        localStorage.setItem(STOPWATCH_STORAGE_KEY, JSON.stringify(stopwatch));
+      } catch (error) {
+        showToast("Gagal menyimpan stopwatch: " + error.message, true);
+        throw error;
+      }
+    }
+
     async function hashPassword(password) {
       if (!window.crypto || !window.crypto.subtle) {
         throw new Error("Browser tidak mendukung penyimpanan akun ini. Buka melalui HTTPS atau localhost.");
@@ -643,6 +720,9 @@
       currentUser = user;
       document.getElementById("login-screen").hidden = true;
       document.getElementById("app-screen").hidden = false;
+      document.getElementById("dashboard-view").hidden = false;
+      document.getElementById("settings-view").hidden = true;
+      document.getElementById("view-toggle").textContent = "Pengaturan";
       document.getElementById("session-role").textContent =
         user.role === "admin" ? "Panel Admin" : "Pengunjung · " + user.username;
       render();
@@ -874,7 +954,7 @@
       const isAdmin = currentUser && currentUser.role === "admin";
       document.getElementById("team-form").hidden = !isAdmin;
       document.getElementById("schedule-btn").hidden = !isAdmin;
-      document.getElementById("accounts-card").hidden = !isAdmin;
+      document.getElementById("view-toggle").hidden = !isAdmin;
       document.getElementById("dashboard-description").textContent = isAdmin
         ? "Kelola tim, jadwal pertandingan, dan klasemen J'MOK Cup dalam satu tempat."
         : "Mode pengunjung: lihat jadwal, skor pertandingan, dan klasemen J'MOK Cup.";
@@ -893,6 +973,25 @@
       document.getElementById("stat-played").textContent = String(state.matches.filter(function (match) {
         return match.homeScore !== null && match.awayScore !== null;
       }).length);
+      updateStopwatch();
+    }
+
+    function formatStopwatchTime(milliseconds) {
+      const totalSeconds = Math.floor(milliseconds / 1000);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      return [hours, minutes, seconds].map(function (value) {
+        return String(value).padStart(2, "0");
+      }).join(":");
+    }
+
+    function updateStopwatch() {
+      const elapsedMs = stopwatch.elapsedMs +
+        (stopwatch.startedAt === null ? 0 : Date.now() - stopwatch.startedAt);
+      document.getElementById("stopwatch-time").textContent = formatStopwatchTime(elapsedMs);
+      document.getElementById("stopwatch-toggle").textContent =
+        stopwatch.startedAt === null ? "▶ Mulai" : "Ⅱ Jeda";
     }
 
     function refreshSchedule() {
@@ -988,6 +1087,32 @@
       document.getElementById("login-error").textContent = "";
       document.getElementById("login-username").focus();
     });
+
+    document.getElementById("view-toggle").addEventListener("click", function () {
+      const showingSettings = document.getElementById("settings-view").hidden;
+      document.getElementById("dashboard-view").hidden = showingSettings;
+      document.getElementById("settings-view").hidden = !showingSettings;
+      this.textContent = showingSettings ? "Dashboard" : "Pengaturan";
+    });
+
+    document.getElementById("stopwatch-toggle").addEventListener("click", function () {
+      if (stopwatch.startedAt === null) {
+        stopwatch.startedAt = Date.now();
+      } else {
+        stopwatch.elapsedMs += Date.now() - stopwatch.startedAt;
+        stopwatch.startedAt = null;
+      }
+      persistStopwatch();
+      updateStopwatch();
+    });
+
+    document.getElementById("stopwatch-reset").addEventListener("click", function () {
+      stopwatch = { elapsedMs: 0, startedAt: null };
+      persistStopwatch();
+      updateStopwatch();
+    });
+
+    window.setInterval(updateStopwatch, 200);
 
     document.getElementById("visitor-form").addEventListener("submit", async function (event) {
       event.preventDefault();
