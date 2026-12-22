@@ -313,18 +313,6 @@
     .legend { padding: 11px 20px 15px; color: var(--muted); font-size: 10px; }
     .legend strong { color: #e8edf4; }
     .fixture-list { display: grid; gap: 14px; }
-    .round-label {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin: 0 0 8px;
-      color: var(--yellow);
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: .1em;
-      text-transform: uppercase;
-    }
-    .round-label::after { height: 1px; flex: 1; background: var(--line); content: ""; }
     .fixture {
       display: grid;
       grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
@@ -338,6 +326,18 @@
     .fixture-team { overflow-wrap: anywhere; font-size: 11px; font-weight: 650; }
     .fixture-team:last-of-type { text-align: right; }
     .score-controls { display: flex; align-items: center; gap: 5px; }
+    .edit-score {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      place-items: center;
+      border: 1px solid rgba(255,212,71,.35);
+      border-radius: 7px;
+      color: var(--yellow);
+      background: rgba(255,212,71,.07);
+      font-size: 15px;
+    }
+    .edit-score:hover { background: rgba(255,212,71,.16); }
     .score-input {
       width: 36px;
       height: 34px;
@@ -363,6 +363,8 @@
       font-weight: 700;
     }
     .save-score:hover { border-color: var(--yellow); color: var(--yellow); }
+    .score-actions { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+    .score-actions .save-score { margin: 0; }
     .score-status { min-height: 14px; margin-top: 5px; color: var(--green); text-align: center; font-size: 10px; }
     .footer-note { margin: 22px 0 0; color: #788ba2; text-align: center; font-size: 10px; line-height: 1.6; }
     .toast {
@@ -446,6 +448,10 @@
         <button class="primary-btn" type="submit">Masuk</button>
         <div class="login-error" id="login-error" role="alert"></div>
       </form>
+      <div class="login-hint">
+        <strong>Admin:</strong> masuk dengan email dan password akun di Supabase Authentication, lalu pastikan role-nya <strong>admin</strong> di tabel <strong>profiles</strong>.
+        Username <strong>admin</strong> tidak otomatis dibuat. Pengunjung masuk memakai username dan password yang dibuat admin.
+      </div>
   
   </main>
 
@@ -680,6 +686,7 @@
     }
 
     let currentUser = null;
+    const editingMatchIds = new Set();
 
     function persist() {
       try {
@@ -885,74 +892,91 @@
         return;
       }
       const teamsById = new Map(state.teams.map(function (team) { return [team.id, team]; }));
-      const grouped = new Map();
       state.matches.forEach(function (match) {
-        if (!grouped.has(match.round)) grouped.set(match.round, []);
-        grouped.get(match.round).push(match);
-      });
+        const home = teamsById.get(match.homeId);
+        const away = teamsById.get(match.awayId);
+        if (!home || !away) return;
+        const item = document.createElement("article");
+        const fixture = document.createElement("div");
+        fixture.className = "fixture";
+        const homeName = document.createElement("span");
+        homeName.className = "fixture-team";
+        homeName.textContent = home.name;
+        const awayName = document.createElement("span");
+        awayName.className = "fixture-team";
+        awayName.textContent = away.name;
+        const scores = document.createElement("div");
+        scores.className = "score-controls";
+        const isAdmin = currentUser && currentUser.role === "admin";
+        const hasScore = match.homeScore !== null && match.awayScore !== null;
 
-      grouped.forEach(function (matches, round) {
-        const group = document.createElement("section");
-        const heading = document.createElement("h3");
-        heading.className = "round-label";
-        heading.textContent = "Pekan " + String(round).padStart(2, "0");
-        group.appendChild(heading);
-        list.appendChild(group);
-        matches.forEach(function (match) {
-          const home = teamsById.get(match.homeId);
-          const away = teamsById.get(match.awayId);
-          if (!home || !away) return;
-          const item = document.createElement("article");
-          const fixture = document.createElement("div");
-          fixture.className = "fixture";
-          const homeName = document.createElement("span");
-          homeName.className = "fixture-team";
-          homeName.textContent = home.name;
-          const awayName = document.createElement("span");
-          awayName.className = "fixture-team";
-          awayName.textContent = away.name;
-          const scores = document.createElement("div");
-          scores.className = "score-controls";
-          if (currentUser && currentUser.role === "admin") {
-            const homeScore = makeScoreInput(match.homeScore, "Skor " + home.name);
-            const dash = document.createElement("span");
-            dash.className = "score-dash";
-            dash.textContent = "—";
-            const awayScore = makeScoreInput(match.awayScore, "Skor " + away.name);
-            scores.append(homeScore, dash, awayScore);
-            const save = document.createElement("button");
-            save.type = "button";
-            save.className = "save-score";
-            save.textContent = "Simpan skor";
-            const status = document.createElement("div");
-            status.className = "score-status";
-            save.addEventListener("click", function () {
-              if (!currentUser || currentUser.role !== "admin") return;
-              const homeValue = homeScore.value.trim();
-              const awayValue = awayScore.value.trim();
-              if (homeValue === "" || awayValue === "" ||
-                  !Number.isSafeInteger(Number(homeValue)) || !Number.isSafeInteger(Number(awayValue)) ||
-                  Number(homeValue) < 0 || Number(awayValue) < 0) {
-                showToast("Masukkan skor berupa angka bulat 0 atau lebih.", true);
-                return;
-              }
-              match.homeScore = Number(homeValue);
-              match.awayScore = Number(awayValue);
-              persist();
-              render();
-              showToast("Skor tersimpan dan klasemen diperbarui.");
+        if (isAdmin && (!hasScore || editingMatchIds.has(match.id))) {
+          const homeScore = makeScoreInput(match.homeScore, "Skor " + home.name);
+          const dash = document.createElement("span");
+          dash.className = "score-dash";
+          dash.textContent = "—";
+          const awayScore = makeScoreInput(match.awayScore, "Skor " + away.name);
+          scores.append(homeScore, dash, awayScore);
+
+          const actions = document.createElement("div");
+          actions.className = "score-actions";
+          const save = document.createElement("button");
+          save.type = "button";
+          save.className = "save-score";
+          save.textContent = hasScore ? "Simpan perubahan" : "Simpan skor";
+          save.addEventListener("click", function () {
+            if (!currentUser || currentUser.role !== "admin") return;
+            const homeValue = homeScore.value.trim();
+            const awayValue = awayScore.value.trim();
+            if (homeValue === "" || awayValue === "" ||
+                !Number.isSafeInteger(Number(homeValue)) || !Number.isSafeInteger(Number(awayValue)) ||
+                Number(homeValue) < 0 || Number(awayValue) < 0) {
+              showToast("Masukkan skor berupa angka bulat 0 atau lebih.", true);
+              return;
+            }
+            match.homeScore = Number(homeValue);
+            match.awayScore = Number(awayValue);
+            editingMatchIds.delete(match.id);
+            persist();
+            render();
+            showToast("Skor tersimpan dan klasemen diperbarui.");
+          });
+          actions.appendChild(save);
+
+          if (hasScore) {
+            const cancel = document.createElement("button");
+            cancel.type = "button";
+            cancel.className = "secondary-btn";
+            cancel.textContent = "Batal";
+            cancel.addEventListener("click", function () {
+              editingMatchIds.delete(match.id);
+              renderFixtures();
             });
-            item.append(fixture, save, status);
-          } else {
-            const result = document.createElement("span");
-            result.className = "score-display";
-            result.textContent = match.homeScore === null ? "VS" : match.homeScore + " - " + match.awayScore;
-            scores.appendChild(result);
-            item.appendChild(fixture);
+            actions.appendChild(cancel);
           }
-          fixture.append(homeName, scores, awayName);
-          group.appendChild(item);
-        });
+          item.append(fixture, actions);
+        } else {
+          const result = document.createElement("span");
+          result.className = "score-display";
+          result.textContent = hasScore ? match.homeScore + " - " + match.awayScore : "VS";
+          scores.appendChild(result);
+          if (isAdmin && hasScore) {
+            const edit = document.createElement("button");
+            edit.type = "button";
+            edit.className = "edit-score";
+            edit.textContent = "✎";
+            edit.title = "Edit skor " + home.name + " vs " + away.name;
+            edit.setAttribute("aria-label", "Edit skor " + home.name + " vs " + away.name);
+            edit.addEventListener("click", function () {
+              editingMatchIds.add(match.id);
+              renderFixtures();
+            });
+            scores.appendChild(edit);
+          }
+          item.appendChild(fixture);
+        }
+        fixture.append(homeName, scores, awayName);
+        list.appendChild(item);
       });
       if (state.matches.length === 0) {
         const empty = document.createElement("div");
@@ -1073,12 +1097,18 @@
 
     async function getFunctionErrorMessage(error) {
       const response = error && error.context;
+      if (response && response.status === 404) {
+        return "Edge Function manage-visitors belum di-deploy. Jalankan `supabase functions deploy manage-visitors` dari folder proyek, lalu coba lagi.";
+      }
       if (response && typeof response.json === "function") {
         try {
           const body = await response.json();
           if (body && typeof body.error === "string") return body.error;
         } catch (parseError) {
           console.error("Could not read the visitor function error response.", parseError);
+        }
+        if (error && error.name === "FunctionsFetchError") {
+          return "Edge Function manage-visitors tidak dapat dijangkau. Pastikan fungsi sudah di-deploy dan situs dibuka melalui HTTPS atau localhost. Endpoint saat ini merespons 404 jika fungsi belum di-deploy.";
         }
       }
       return error && error.message ? error.message : "Terjadi kesalahan pada fungsi Supabase.";
@@ -1129,9 +1159,11 @@
         .select("username, role")
         .eq("id", authUser.id)
         .maybeSingle();
-      if (result.error) throw new Error("Profil Supabase gagal dimuat: " + result.error.message);
+      if (result.error) {
+        throw new Error("Login Auth berhasil, tetapi profil Supabase belum bisa dibaca. Jalankan setup database dan periksa policy RLS: " + result.error.message);
+      }
       if (!result.data || !["admin", "visitor"].includes(result.data.role)) {
-        throw new Error("Profil akun tidak ditemukan atau perannya tidak valid. Hubungi admin.");
+        throw new Error("Akun Auth ditemukan, tetapi profil belum ada atau role belum valid di public.profiles. Ikuti langkah bootstrap admin di supabase/README.md.");
       }
       currentUser = { id: authUser.id, username: result.data.username, role: result.data.role };
       await loadSharedState();
@@ -1164,7 +1196,7 @@
         });
         if (result.error) {
           error.textContent = result.error.code === "invalid_credentials"
-            ? "Username atau password tidak sesuai."
+            ? "Login gagal. Admin harus memakai email Auth Supabase (bukan username “admin”); pastikan akun sudah dikonfirmasi. Pengunjung memakai username yang dibuat admin."
             : result.error.message;
           return;
         }
@@ -1183,6 +1215,7 @@
       }
       currentUser = null;
       accounts = [];
+      editingMatchIds.clear();
       document.getElementById("app-screen").hidden = true;
       document.getElementById("login-screen").hidden = false;
       document.getElementById("dashboard-view").hidden = false;
