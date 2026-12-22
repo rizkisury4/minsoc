@@ -1563,8 +1563,18 @@
         showToast("Tambahkan minimal 2 tim terlebih dahulu.", true);
         return;
       }
-      refreshSchedule();
-      showToast("Jadwal dibuat ulang. Skor pertandingan yang sama tetap tersimpan.");
+      const hasResults = state.matches.some(function (match) {
+        return match.homeScore !== null && match.awayScore !== null;
+      });
+      if (hasResults && !window.confirm("Buat ulang jadwal? Semua hasil pertandingan akan dihapus dan klasemen kembali kosong.")) {
+        return;
+      }
+      state.matches = generateSchedule(state.teams, []);
+      persist();
+      render();
+      showToast(hasResults
+        ? "Jadwal dibuat ulang. Hasil pertandingan dan klasemen telah direset."
+        : "Jadwal berhasil dibuat ulang.");
     });
 
   </script>
