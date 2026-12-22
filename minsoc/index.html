@@ -31,7 +31,7 @@
         radial-gradient(ellipse at 85% -5%, rgba(35, 91, 137, .28), transparent 35rem),
         var(--navy);
     }
-    .auth-screen[hidden], .shell[hidden], .shell [hidden] { display: none !important; }
+    .auth-screen[hidden], .shell[hidden], .shell [hidden], .success-overlay[hidden] { display: none !important; }
     .auth-screen {
       display: grid;
       min-height: 100vh;
@@ -219,12 +219,89 @@
     }
     .secondary-btn:hover { background: rgba(255,212,71,.14); }
     .team-list { display: grid; gap: 8px; margin-top: 16px; }
-    .account-form { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 9px; }
-    .account-form input { padding: 10px; }
-    .account-list { display: grid; gap: 8px; margin-top: 15px; }
-    .account-row { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid rgba(215,229,244,.08); border-radius: 9px; }
-    .account-row .team-name { font-size: 12px; }
-    .account-role { color: var(--muted); font-size: 10px; }
+    .account-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) 180px auto; gap: 10px; margin-bottom: 16px; }
+    .account-toolbar input, .account-toolbar select, .account-form input, .account-form select {
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid rgba(215,229,244,.15);
+      border-radius: 9px;
+      color: var(--text);
+      background: #0b1c30;
+    }
+    .account-table { min-width: 540px; }
+    .account-table th, .account-table td { text-align: left; }
+    .account-table th:first-child, .account-table td:first-child { width: 56px; text-align: center; }
+    .account-table th:nth-child(3), .account-table td:nth-child(3) { width: 140px; }
+    .account-table th:last-child, .account-table td:last-child { width: 180px; }
+    .role-badge { display: inline-block; padding: 5px 9px; border-radius: 999px; font-size: 10px; font-weight: 800; }
+    .role-badge.admin { color: #b6dcff; background: rgba(91,166,224,.18); }
+    .role-badge.visitor { color: #c6f2da; background: rgba(99,213,160,.13); }
+    .account-actions { display: flex; gap: 7px; }
+    .account-action { padding: 6px 10px; border: 1px solid var(--line); border-radius: 7px; color: #dce5ef; background: rgba(255,255,255,.04); font-size: 10px; font-weight: 750; }
+    .account-action:hover { border-color: var(--yellow); color: var(--yellow); }
+    .account-action.delete:hover { border-color: var(--red); color: var(--red); }
+    .account-action:disabled { cursor: not-allowed; opacity: .45; }
+    .account-dialog {
+      width: min(440px, calc(100vw - 32px));
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      color: var(--text);
+      background: var(--panel);
+      box-shadow: 0 24px 70px rgba(0,0,0,.4);
+    }
+    .account-dialog::backdrop { background: rgba(3,10,20,.72); backdrop-filter: blur(3px); }
+    .account-dialog-head { padding: 19px 21px; border-bottom: 1px solid var(--line); }
+    .account-dialog-body { display: grid; gap: 15px; padding: 20px 21px; }
+    .account-form { display: grid; gap: 14px; }
+    .account-form-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 3px; }
+    .success-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: rgba(15,23,42,.48);
+    }
+    .login-success {
+      display: flex;
+      width: min(100%, 768px);
+      min-height: 535px;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 36px 24px;
+      border-radius: 8px;
+      color: #555;
+      background: #fff;
+      box-shadow: 0 18px 60px rgba(0,0,0,.2);
+      text-align: center;
+    }
+    .success-mark {
+      display: grid;
+      width: 132px;
+      height: 132px;
+      place-items: center;
+      margin-bottom: 48px;
+      border: 6px solid #e6f4df;
+      border-radius: 50%;
+      color: #a4d982;
+    }
+    .success-mark svg { width: 82px; height: 82px; stroke: currentColor; stroke-width: 5; fill: none; }
+    .login-success h2 { margin: 0; font-size: clamp(30px, 5vw, 46px); font-weight: 600; }
+    .login-success p { margin: 24px 0 40px; font-size: clamp(19px, 3vw, 28px); }
+    .success-ok {
+      min-width: 96px;
+      padding: 12px 24px;
+      border: 4px solid #c9c4fa;
+      border-radius: 10px;
+      color: #fff;
+      background: #7062df;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .success-ok:hover { background: #5f51cf; }
     .settings-view { max-width: 1000px; margin: 30px auto 0; }
     .stopwatch {
       display: flex;
@@ -416,7 +493,12 @@
       .column > .card:first-child { grid-column: auto; }
       .card-head { padding: 16px; }
       .card-body { padding: 15px 16px 17px; }
-      .account-form { grid-template-columns: minmax(0,1fr); }
+      .account-toolbar { grid-template-columns: minmax(0,1fr) minmax(100px,.8fr); }
+      .account-toolbar .primary-btn { grid-column: 1 / -1; }
+      .login-success { min-height: 430px; }
+      .success-mark { width: 112px; height: 112px; margin-bottom: 36px; }
+      .success-mark svg { width: 68px; height: 68px; }
+      .login-success p { margin: 18px 0 30px; }
       .team-form { display: grid; grid-template-columns: minmax(0,1fr); }
       .teams-foot { align-items: flex-start; flex-direction: column; }
       .stopwatch { align-items: stretch; flex-direction: column; padding: 16px; }
@@ -562,26 +644,67 @@
       <section class="card" id="accounts-card">
         <div class="card-head">
           <div>
-            <h2 class="card-title" id="accounts-heading"><span class="section-icon">♙</span>Akun Pengunjung</h2>
-            <div class="card-subtitle">Akun ini hanya dapat melihat jadwal, skor, dan klasemen.</div>
+            <h2 class="card-title" id="accounts-heading"><span class="section-icon">♙</span>Manajemen Pengguna</h2>
+            <div class="card-subtitle">Kelola akun admin dan pengunjung. Pengunjung hanya dapat melihat jadwal, skor, dan klasemen.</div>
           </div>
         </div>
         <div class="card-body">
-          <form class="account-form" id="visitor-form">
-            <label>Username pengunjung
-              <input id="visitor-username" type="text" minlength="3" maxlength="24" pattern="[A-Za-z0-9._\-]+" placeholder="contoh: penonton01" required>
-            </label>
-            <label>Password awal
-              <input id="visitor-password" type="password" minlength="6" autocomplete="new-password" placeholder="Minimal 6 karakter" required>
-            </label>
-            <button class="primary-btn" type="submit">＋ Buat Akun</button>
-          </form>
-          <div class="account-list" id="account-list"></div>
+          <div class="account-toolbar">
+            <input id="account-search" type="search" placeholder="Cari nama pengguna..." aria-label="Cari nama pengguna">
+            <select id="account-role-filter" aria-label="Filter role">
+              <option value="all">Semua Role</option>
+              <option value="admin">Admin</option>
+              <option value="visitor">Pengunjung</option>
+            </select>
+            <button class="primary-btn" id="add-account-btn" type="button">＋ Tambah Akun</button>
+          </div>
+          <div class="table-wrap">
+            <table class="account-table" aria-label="Daftar pengguna">
+              <thead><tr><th>No</th><th>Nama</th><th>Role</th><th>Aksi</th></tr></thead>
+              <tbody id="account-list"></tbody>
+            </table>
+          </div>
         </div>
       </section>
     </section>
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="success-overlay" id="login-success-overlay" hidden>
+    <section class="login-success" role="alertdialog" aria-modal="true" aria-labelledby="login-success-title" aria-describedby="login-success-message">
+      <div class="success-mark" aria-hidden="true">
+        <svg viewBox="0 0 80 80"><path d="M12 42 31 60 69 20" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </div>
+      <h2 id="login-success-title">Login Berhasil</h2>
+      <p id="login-success-message">User berhasil login!</p>
+      <button class="success-ok" id="login-success-ok" type="button">OK</button>
+    </section>
+  </div>
+  <dialog class="account-dialog" id="account-dialog" aria-labelledby="account-dialog-title">
+    <div class="account-dialog-head">
+      <h2 class="card-title" id="account-dialog-title">Tambah Akun</h2>
+    </div>
+    <div class="account-dialog-body">
+      <form class="account-form" id="account-form">
+        <input id="account-id" type="hidden">
+        <label>Username
+          <input id="account-username" type="text" minlength="3" maxlength="24" pattern="[A-Za-z0-9._\-]+" placeholder="contoh: penonton01" required>
+        </label>
+        <label>Password
+          <input id="account-password" type="password" minlength="6" maxlength="128" autocomplete="new-password" placeholder="Minimal 6 karakter" required>
+        </label>
+        <label>Role
+          <select id="account-role" required>
+            <option value="visitor">Pengunjung</option>
+            <option value="admin">Admin</option>
+          </select>
+        </label>
+        <div class="account-form-actions">
+          <button class="secondary-btn" id="cancel-account-btn" type="button">Batal</button>
+          <button class="primary-btn" id="save-account-btn" type="submit">Buat Akun</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script>
@@ -1063,34 +1186,50 @@
     function renderAccounts() {
       const list = document.getElementById("account-list");
       list.replaceChildren();
-      if (accounts.length === 0) {
-        const empty = document.createElement("div");
-        empty.className = "empty-note";
-        empty.textContent = "Belum ada akun pengunjung.";
-        list.appendChild(empty);
+      const search = document.getElementById("account-search").value.trim().toLocaleLowerCase("id");
+      const roleFilter = document.getElementById("account-role-filter").value;
+      const filtered = accounts.filter(function (account) {
+        return account.username.toLocaleLowerCase("id").includes(search) &&
+          (roleFilter === "all" || account.role === roleFilter);
+      });
+      if (filtered.length === 0) {
+        const row = document.createElement("tr");
+        const empty = document.createElement("td");
+        empty.className = "table-empty";
+        empty.colSpan = 4;
+        empty.textContent = accounts.length === 0 ? "Belum ada akun." : "Tidak ada akun yang cocok.";
+        row.appendChild(empty);
+        list.appendChild(row);
         return;
       }
-      accounts.forEach(function (account) {
-        const row = document.createElement("div");
-        row.className = "account-row";
-        const avatar = document.createElement("span");
-        avatar.className = "team-avatar";
-        avatar.textContent = account.username.slice(0, 2).toUpperCase();
-        const username = document.createElement("span");
-        username.className = "team-name";
-        username.textContent = account.username;
-        const role = document.createElement("span");
-        role.className = "account-role";
-        role.textContent = account.role === "admin" ? "Admin" : "Hanya lihat";
+      filtered.forEach(function (account, index) {
+        const row = document.createElement("tr");
+        const number = makeCell(String(index + 1));
+        const username = makeCell(account.username);
+        const role = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = "role-badge " + account.role;
+        badge.textContent = account.role === "admin" ? "Admin" : "Pengunjung";
+        role.appendChild(badge);
+        const actions = document.createElement("td");
+        const actionGroup = document.createElement("div");
+        actionGroup.className = "account-actions";
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "account-action";
+        edit.textContent = "Edit";
+        edit.setAttribute("aria-label", "Edit akun " + account.username);
+        edit.addEventListener("click", function () { openAccountDialog(account); });
         const remove = document.createElement("button");
-        remove.className = "remove-btn";
         remove.type = "button";
-        remove.textContent = "×";
-        remove.title = "Hapus akun " + account.username;
-        remove.setAttribute("aria-label", "Hapus akun " + account.username);
-        remove.hidden = account.role !== "visitor";
+        remove.className = "account-action delete";
+        remove.textContent = "Hapus";
+        remove.disabled = account.id === currentUser.id;
+        remove.title = remove.disabled ? "Tidak dapat menghapus akun yang sedang digunakan" : "Hapus akun " + account.username;
         remove.addEventListener("click", function () { removeAccount(account.id); });
-        row.append(avatar, username, role, remove);
+        actionGroup.append(edit, remove);
+        actions.appendChild(actionGroup);
+        row.append(number, username, role, actions);
         list.appendChild(row);
       });
     }
@@ -1100,15 +1239,15 @@
       if (response && response.status === 404) {
         return "Edge Function manage-visitors belum di-deploy. Jalankan `supabase functions deploy manage-visitors` dari folder proyek, lalu coba lagi.";
       }
+      if (error && error.name === "FunctionsFetchError") {
+        return "Edge Function manage-visitors tidak dapat dijangkau. Pastikan fungsi sudah di-deploy dan situs dibuka melalui HTTPS atau localhost.";
+      }
       if (response && typeof response.json === "function") {
         try {
           const body = await response.json();
           if (body && typeof body.error === "string") return body.error;
         } catch (parseError) {
           console.error("Could not read the visitor function error response.", parseError);
-        }
-        if (error && error.name === "FunctionsFetchError") {
-          return "Edge Function manage-visitors tidak dapat dijangkau. Pastikan fungsi sudah di-deploy dan situs dibuka melalui HTTPS atau localhost. Endpoint saat ini merespons 404 jika fungsi belum di-deploy.";
         }
       }
       return error && error.message ? error.message : "Terjadi kesalahan pada fungsi Supabase.";
@@ -1117,14 +1256,13 @@
     async function loadAccounts() {
       if (!currentUser || currentUser.role !== "admin") return;
       const list = document.getElementById("account-list");
-      list.textContent = "Memuat akun pengunjung...";
+      list.textContent = "Memuat akun...";
       const result = await supabaseClient
         .from("profiles")
         .select("id, username, role")
-        .eq("role", "visitor")
         .order("username", { ascending: true });
       if (result.error) {
-        list.textContent = "Akun pengunjung gagal dimuat.";
+        list.textContent = "Akun gagal dimuat.";
         throw result.error;
       }
       accounts = result.data;
@@ -1134,7 +1272,8 @@
     async function removeAccount(accountId) {
       if (!currentUser || currentUser.role !== "admin") return;
       const account = accounts.find(function (item) { return item.id === accountId; });
-      if (!account || !window.confirm("Hapus akun pengunjung " + account.username + "?")) return;
+      if (!account || account.id === currentUser.id) return;
+      if (!window.confirm("Hapus akun " + account.username + " (" + account.role + ")?")) return;
       try {
         const result = await supabaseClient.functions.invoke("manage-visitors", {
           body: { action: "delete", id: account.id }
@@ -1142,7 +1281,7 @@
         if (result.error) throw result.error;
         accounts = accounts.filter(function (item) { return item.id !== account.id; });
         renderAccounts();
-        showToast("Akun pengunjung dihapus.");
+        showToast("Akun dihapus.");
         try {
           await loadAccounts();
         } catch (error) {
@@ -1153,7 +1292,87 @@
       }
     }
 
-    async function loadProfileAndActivate(authUser) {
+    function openAccountDialog(account) {
+      const dialog = document.getElementById("account-dialog");
+      const form = document.getElementById("account-form");
+      const username = document.getElementById("account-username");
+      const password = document.getElementById("account-password");
+      const role = document.getElementById("account-role");
+      const isEditing = Boolean(account);
+      form.reset();
+      document.getElementById("account-id").value = account ? account.id : "";
+      username.value = account ? account.username : "";
+      role.value = account ? account.role : "visitor";
+      role.disabled = Boolean(account && account.id === currentUser.id);
+      password.required = !isEditing;
+      password.placeholder = isEditing ? "Kosongkan jika tidak diubah" : "Minimal 6 karakter";
+      document.getElementById("account-dialog-title").textContent = isEditing ? "Edit Akun" : "Tambah Akun";
+      document.getElementById("save-account-btn").textContent = isEditing ? "Simpan Perubahan" : "Buat Akun";
+      dialog.showModal();
+      username.focus();
+    }
+
+    function showLoginSuccess() {
+      const overlay = document.getElementById("login-success-overlay");
+      overlay.hidden = false;
+      document.getElementById("login-success-ok").focus();
+    }
+
+    function closeLoginSuccess() {
+      document.getElementById("login-success-overlay").hidden = true;
+    }
+
+    document.getElementById("login-success-ok").addEventListener("click", closeLoginSuccess);
+    document.getElementById("login-success-overlay").addEventListener("click", function (event) {
+      if (event.target === this) closeLoginSuccess();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !document.getElementById("login-success-overlay").hidden) {
+        closeLoginSuccess();
+      }
+    });
+
+    document.getElementById("add-account-btn").addEventListener("click", function () {
+      if (currentUser && currentUser.role === "admin") openAccountDialog(null);
+    });
+    document.getElementById("cancel-account-btn").addEventListener("click", function () {
+      document.getElementById("account-dialog").close();
+    });
+    document.getElementById("account-dialog").addEventListener("click", function (event) {
+      if (event.target === this) this.close();
+    });
+    document.getElementById("account-search").addEventListener("input", renderAccounts);
+    document.getElementById("account-role-filter").addEventListener("change", renderAccounts);
+    document.getElementById("account-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      if (!currentUser || currentUser.role !== "admin") return;
+      const id = document.getElementById("account-id").value;
+      const password = document.getElementById("account-password").value;
+      const payload = {
+        action: id ? "update" : "create",
+        id: id || undefined,
+        username: document.getElementById("account-username").value.trim().toLocaleLowerCase("id"),
+        role: document.getElementById("account-role").value
+      };
+      if (password) payload.password = password;
+      try {
+        const result = await supabaseClient.functions.invoke("manage-visitors", { body: payload });
+        if (result.error) throw result.error;
+      } catch (error) {
+        showToast("Akun gagal disimpan: " + await getFunctionErrorMessage(error), true);
+        return;
+      }
+      document.getElementById("account-dialog").close();
+      event.currentTarget.reset();
+      showToast(id ? "Akun berhasil diperbarui." : "Akun berhasil dibuat.");
+      try {
+        await loadAccounts();
+      } catch (error) {
+        showToast("Akun tersimpan, tetapi tabel gagal diperbarui: " + error.message, true);
+      }
+    });
+
+    async function loadProfileAndActivate(authUser, showSuccess) {
       const result = await supabaseClient
         .from("profiles")
         .select("username, role")
@@ -1176,11 +1395,12 @@
         try {
           await loadAccounts();
         } catch (error) {
-          showToast("Akun pengunjung gagal dimuat: " + error.message, true);
+          showToast("Akun gagal dimuat: " + error.message, true);
         }
       } else {
         window.setInterval(refreshVisitorState, 5000);
       }
+      if (showSuccess) showLoginSuccess();
     }
 
     document.getElementById("login-form").addEventListener("submit", async function (event) {
@@ -1200,7 +1420,7 @@
             : result.error.message;
           return;
         }
-        await loadProfileAndActivate(result.data.user);
+        await loadProfileAndActivate(result.data.user, true);
       } catch (loginError) {
         error.textContent = loginError.message || "Username atau password tidak sesuai.";
         await supabaseClient.auth.signOut();
@@ -1232,7 +1452,7 @@
       this.textContent = showingSettings ? "Dashboard" : "Pengaturan";
       if (showingSettings) {
         loadAccounts().catch(function (error) {
-          showToast("Akun pengunjung gagal dimuat: " + error.message, true);
+          showToast("Akun gagal dimuat: " + error.message, true);
         });
       }
     });
@@ -1255,30 +1475,6 @@
     });
 
     window.setInterval(updateStopwatch, 200);
-
-    document.getElementById("visitor-form").addEventListener("submit", async function (event) {
-      event.preventDefault();
-      if (!currentUser || currentUser.role !== "admin") return;
-      const usernameInput = document.getElementById("visitor-username");
-      const passwordInput = document.getElementById("visitor-password");
-      const username = usernameInput.value.trim();
-      const normalizedUsername = username.toLocaleLowerCase("id");
-      try {
-        const result = await supabaseClient.functions.invoke("manage-visitors", {
-          body: { action: "create", username: normalizedUsername, password: passwordInput.value }
-        });
-        if (result.error) throw result.error;
-        event.currentTarget.reset();
-        showToast("Akun pengunjung berhasil dibuat.");
-        try {
-          await loadAccounts();
-        } catch (error) {
-          showToast("Akun dibuat, tetapi daftar gagal diperbarui: " + error.message, true);
-        }
-      } catch (error) {
-        showToast("Akun gagal dibuat: " + await getFunctionErrorMessage(error), true);
-      }
-    });
 
     supabaseClient.auth.getSession().then(async function (result) {
       if (result.error) {

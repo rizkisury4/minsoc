@@ -4,7 +4,7 @@ The page uses Supabase Auth for login and `public.profiles` for usernames and ro
 
 ## 1. Set up the database
 
-Run [`setup.sql`](./setup.sql) in the Supabase SQL Editor. It creates the profile sync trigger and RLS policies. Authenticated users can read tournament state; only admins can write it. Only the server-side function can create or delete visitor accounts.
+Run [`setup.sql`](./setup.sql) in the Supabase SQL Editor. It creates the profile sync trigger and RLS policies. Authenticated users can read tournament state; only admins can write it. Only the server-side function can create, edit, or delete accounts and roles.
 
 ## 2. Create the first admin
 
@@ -21,9 +21,9 @@ where lower(email) = lower('admin@visitors.jmok.invalid')
 
 Sign in to the website with username `admin` and password `admin`. Change this password in Supabase before using the site publicly.
 
-## 3. Deploy visitor account management
+## 3. Deploy account management
 
-From the project directory, deploy the Edge Function with the Supabase CLI:
+From the project directory, deploy the Edge Function with the Supabase CLI. It handles admin and visitor account creation, edits, and deletion. It also prevents removing the active or last admin:
 
 ```powershell
 supabase login
