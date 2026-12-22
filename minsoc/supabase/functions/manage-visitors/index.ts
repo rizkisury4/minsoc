@@ -190,11 +190,11 @@ Deno.serve(async (request: Request) => {
     if (authTargetError || !authTarget.user) {
       return respond(404, { error: "Auth account not found." });
     }
-    const currentEmail = authTarget.user.email || "";
     const syntheticEmail = `${username}@visitors.jmok.invalid`;
-    const nextEmail = currentEmail.toLowerCase().endsWith("@visitors.jmok.invalid") || role === "visitor"
-      ? syntheticEmail
-      : currentEmail;
+    const currentEmail = authTarget.user.email || "";
+    // The app accepts usernames at login and maps them to this internal email
+    // for every account, including admins originally created with a real email.
+    const nextEmail = syntheticEmail;
 
     const { error: profileUpdateError } = await supabase
       .from("profiles")

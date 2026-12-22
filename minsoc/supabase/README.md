@@ -8,7 +8,7 @@ Run [`setup.sql`](./setup.sql) in the Supabase SQL Editor. It creates the profil
 
 ## 2. Create the first admin
 
-In Supabase Authentication, create and confirm an Auth user with email `admin@visitors.jmok.invalid` and password `admin`. Then run:
+For the initial admin, create and confirm an Auth user with email `admin@visitors.jmok.invalid` and a password of at least 6 characters. Then run:
 
 ```sql
 update public.profiles
@@ -19,7 +19,9 @@ where lower(email) = lower('admin@visitors.jmok.invalid')
 );
 ```
 
-Sign in to the website with username `admin` and password `admin`. Change this password in Supabase before using the site publicly.
+Sign in with username `admin` and the password you set. In **Pengaturan → Manajemen Pengguna → Edit** on the admin row, you can change the username and password. Leave Password empty to keep the current password; a new password must have at least 6 characters. This also updates the Auth email mapping, so the admin can sign in using the new username instead of the original email.
+
+If the existing admin was created with a real email, sign in once using that email, then edit the admin row as described above. The account management Edge Function must be deployed for edits to work.
 
 ## 3. Deploy account management
 

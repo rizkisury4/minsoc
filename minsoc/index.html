@@ -526,7 +526,7 @@
       <h1 id="login-heading">Masuk ke J'MOK Cup</h1>
       <p class="intro">Masuk dengan akun Supabase. Admin dapat mengelola turnamen dan pengunjung dapat melihat jadwal, skor, serta klasemen.</p>
       <form class="login-form" id="login-form">
-        <label>Username pengunjung atau email admin
+        <label>Username admin atau pengunjung
           <input id="login-username" type="text" autocomplete="username" maxlength="254" required>
         </label>
         <label>Password
@@ -1466,7 +1466,7 @@
         });
         if (result.error) {
           error.textContent = result.error.code === "invalid_credentials"
-            ? "Login gagal. Admin harus memakai email Auth Supabase (bukan username “admin”); pastikan akun sudah dikonfirmasi. Pengunjung memakai username yang dibuat admin."
+            ? "Username atau password tidak cocok. Admin dan pengunjung masuk menggunakan username yang terdaftar; pastikan akun sudah dibuat dan aktif."
             : result.error.message;
           return;
         }
