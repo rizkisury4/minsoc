@@ -390,6 +390,11 @@
     .legend { padding: 11px 20px 15px; color: var(--muted); font-size: 10px; }
     .legend strong { color: #e8edf4; }
     .fixture-list { display: grid; gap: 14px; }
+    .fixture-card[draggable="true"] { cursor: grab; }
+    .fixture-card[draggable="true"]:active { cursor: grabbing; }
+    .fixture-card.dragging { opacity: .45; }
+    .fixture-card.drag-over { outline: 2px dashed var(--yellow); outline-offset: 3px; }
+    .match-order { margin: 0 0 6px 2px; color: var(--yellow); font-size: 11px; font-weight: 800; letter-spacing: .06em; }
     .fixture {
       display: grid;
       grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
@@ -612,7 +617,6 @@
               <h2 class="card-title" id="standing-heading"><span class="section-icon">▤</span>Klasemen</h2>
               <div class="card-subtitle">Peringkat dihitung otomatis dari hasil pertandingan.</div>
             </div>
-            <span class="meta-chip">3 menang · 1 seri · 0 kalah</span>
           </div>
           <div class="table-wrap">
             <table aria-label="Klasemen turnamen">
@@ -772,6 +776,16 @@
         }
         rotation.splice(1, 0, rotation.pop());
       }
+      const previousOrder = new Map(oldMatches.map(function (match, index) {
+        return [matchupKey(match.homeId, match.awayId), index];
+      }));
+      matches.sort(function (a, b) {
+        const aOrder = previousOrder.has(matchupKey(a.homeId, a.awayId))
+          ? previousOrder.get(matchupKey(a.homeId, a.awayId)) : Number.MAX_SAFE_INTEGER;
+        const bOrder = previousOrder.has(matchupKey(b.homeId, b.awayId))
+          ? previousOrder.get(matchupKey(b.homeId, b.awayId)) : Number.MAX_SAFE_INTEGER;
+        return aOrder - bOrder;
+      });
       return matches;
     }
 
@@ -1019,6 +1033,44 @@
         const away = teamsById.get(match.awayId);
         if (!home || !away) return;
         const item = document.createElement("article");
+        const matchIndex = state.matches.findIndex(function (entry) { return entry.id === match.id; });
+        const isAdmin = currentUser && currentUser.role === "admin";
+        item.className = "fixture-card";
+        item.draggable = Boolean(isAdmin);
+        item.dataset.matchId = match.id;
+        if (isAdmin) {
+          item.addEventListener("dragstart", function (event) {
+            event.dataTransfer.setData("text/plain", match.id);
+            event.dataTransfer.effectAllowed = "move";
+            item.classList.add("dragging");
+          });
+          item.addEventListener("dragend", function () {
+            item.classList.remove("dragging");
+            list.querySelectorAll(".drag-over").forEach(function (row) { row.classList.remove("drag-over"); });
+          });
+          item.addEventListener("dragover", function (event) {
+            event.preventDefault();
+            item.classList.add("drag-over");
+          });
+          item.addEventListener("dragleave", function () { item.classList.remove("drag-over"); });
+          item.addEventListener("drop", function (event) {
+            event.preventDefault();
+            const draggedId = event.dataTransfer.getData("text/plain");
+            const from = state.matches.findIndex(function (entry) { return entry.id === draggedId; });
+            const to = state.matches.findIndex(function (entry) { return entry.id === match.id; });
+            if (from < 0 || to < 0 || from === to) return;
+            const reordered = state.matches.slice();
+            const moved = reordered.splice(from, 1)[0];
+            reordered.splice(to, 0, moved);
+            state.matches = reordered;
+            persist();
+            renderFixtures();
+            showToast("Urutan pertandingan disimpan.");
+          });
+        }
+        const order = document.createElement("div");
+        order.className = "match-order";
+        order.textContent = "MATCH " + (matchIndex + 1) + (isAdmin ? " · seret untuk mengatur urutan" : "");
         const fixture = document.createElement("div");
         fixture.className = "fixture";
         const homeName = document.createElement("span");
@@ -1029,7 +1081,6 @@
         awayName.textContent = away.name;
         const scores = document.createElement("div");
         scores.className = "score-controls";
-        const isAdmin = currentUser && currentUser.role === "admin";
         const hasScore = match.homeScore !== null && match.awayScore !== null;
 
         if (isAdmin && (!hasScore || editingMatchIds.has(match.id))) {
@@ -1076,7 +1127,7 @@
             });
             actions.appendChild(cancel);
           }
-          item.append(fixture, actions);
+          item.append(order, fixture, actions);
         } else {
           const result = document.createElement("span");
           result.className = "score-display";
@@ -1095,7 +1146,7 @@
             });
             scores.appendChild(edit);
           }
-          item.appendChild(fixture);
+          item.append(order, fixture);
         }
         fixture.append(homeName, scores, awayName);
         list.appendChild(item);
@@ -1134,7 +1185,7 @@
         ? "Tambahkan peserta turnamen. Jadwal akan diperbarui otomatis."
         : "Daftar tim yang mengikuti turnamen.";
       document.getElementById("fixtures-subtitle").textContent = isAdmin
-        ? "Masukkan skor akhir untuk memperbarui klasemen."
+        ? "Seret pertandingan untuk mengatur urutannya, lalu masukkan skor akhir."
         : "Hasil pertandingan dan jadwal turnamen.";
       renderTeams();
       renderAccounts();
