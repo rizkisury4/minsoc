@@ -435,10 +435,10 @@
       </div>
       <div class="eyebrow">Portal turnamen</div>
       <h1 id="login-heading">Masuk ke J'MOK Cup</h1>
-      <p class="intro">Login sebagai admin untuk mengelola turnamen, atau gunakan akun pengunjung untuk melihat jadwal, skor, dan klasemen.</p>
+      <p class="intro">Masuk dengan akun Supabase. Admin dapat mengelola turnamen dan pengunjung dapat melihat jadwal, skor, serta klasemen.</p>
       <form class="login-form" id="login-form">
-        <label>Username
-          <input id="login-username" type="text" autocomplete="username" maxlength="24" required>
+        <label>Username pengunjung atau email admin
+          <input id="login-username" type="text" autocomplete="username" maxlength="254" required>
         </label>
         <label>Password
           <input id="login-password" type="password" autocomplete="current-password" required>
@@ -549,7 +549,7 @@
         </div>
       </section>
     </div>
-    <p class="footer-note">Prototipe J'MOK Cup · Data dan akun hanya tersimpan di browser ini (localStorage).<br>Untuk digunakan bersama secara aman, hubungkan ke Supabase Auth dan terapkan kebijakan RLS.</p>
+    <p class="footer-note">Akun, data turnamen, skor, dan stopwatch tersimpan melalui Supabase.</p>
     </div>
 
     <section class="settings-view" id="settings-view" aria-labelledby="accounts-heading" hidden>
@@ -577,10 +577,16 @@
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script>
     const STORAGE_KEY = "jmok-cup-tournament-v1";
-    const ACCOUNTS_STORAGE_KEY = "jmok-cup-visitor-accounts-v1";
     const STOPWATCH_STORAGE_KEY = "jmok-cup-stopwatch-v1";
+    const SUPABASE_URL = "https://kgohiolufsabjmrevcif.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_KbZHfyzOkx5j09a3v5Zc9g_vNzOKi1i";
+    if (!window.supabase) {
+      throw new Error("Library Supabase tidak dapat dimuat. Periksa koneksi internet lalu muat ulang halaman.");
+    }
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
     const initialTeams = [
       { id: "team-garuda", name: "Garuda FC" },
       { id: "team-bintang", name: "Bintang Timur" },
@@ -654,13 +660,10 @@
     }
 
     let state;
-    let accounts;
+    let accounts = [];
     let stopwatch = { elapsedMs: 0, startedAt: null };
     try {
       state = loadState();
-      const savedAccounts = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
-      accounts = savedAccounts ? JSON.parse(savedAccounts) : [];
-      if (!Array.isArray(accounts)) throw new Error("Format akun pengunjung di browser tidak valid.");
       const savedStopwatch = localStorage.getItem(STOPWATCH_STORAGE_KEY);
       if (savedStopwatch) {
         const parsedStopwatch = JSON.parse(savedStopwatch);
@@ -685,15 +688,7 @@
         showToast("Gagal menyimpan data browser: " + error.message, true);
         throw error;
       }
-    }
-
-    function persistAccounts() {
-      try {
-        localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(accounts));
-      } catch (error) {
-        showToast("Gagal menyimpan akun di browser: " + error.message, true);
-        throw error;
-      }
+      if (currentUser && currentUser.role === "admin") saveSharedState();
     }
 
     function persistStopwatch() {
@@ -703,17 +698,47 @@
         showToast("Gagal menyimpan stopwatch: " + error.message, true);
         throw error;
       }
+      if (currentUser && currentUser.role === "admin") saveSharedState();
     }
 
-    async function hashPassword(password) {
-      if (!window.crypto || !window.crypto.subtle) {
-        throw new Error("Browser tidak mendukung penyimpanan akun ini. Buka melalui HTTPS atau localhost.");
+    let sharedSave = Promise.resolve();
+    function saveSharedState() {
+      const snapshot = { state: state, stopwatch: stopwatch, updated_at: new Date().toISOString() };
+      sharedSave = sharedSave.then(async function () {
+        const result = await supabaseClient.from("tournament_state").upsert({
+          id: "main", state: snapshot.state, stopwatch: snapshot.stopwatch,
+          updated_at: snapshot.updated_at
+        });
+        if (result.error) throw result.error;
+      }).catch(function (error) {
+        showToast("Gagal menyimpan data ke Supabase: " + error.message, true);
+      });
+      return sharedSave;
+    }
+
+    async function loadSharedState() {
+      const result = await supabaseClient.from("tournament_state")
+        .select("state, stopwatch").eq("id", "main").maybeSingle();
+      if (result.error) throw result.error;
+      if (result.data) {
+        if (result.data.state && Array.isArray(result.data.state.teams) &&
+            Array.isArray(result.data.state.matches)) state = result.data.state;
+        const saved = result.data.stopwatch;
+        if (saved && Number.isFinite(saved.elapsedMs) && saved.elapsedMs >= 0 &&
+            (saved.startedAt === null || Number.isFinite(saved.startedAt))) stopwatch = saved;
+      } else if (currentUser && currentUser.role === "admin") {
+        await saveSharedState();
       }
-      const data = new TextEncoder().encode(password);
-      const digest = await window.crypto.subtle.digest("SHA-256", data);
-      return Array.from(new Uint8Array(digest)).map(function (byte) {
-        return byte.toString(16).padStart(2, "0");
-      }).join("");
+    }
+
+    async function refreshVisitorState() {
+      if (!currentUser || currentUser.role !== "visitor") return;
+      const result = await supabaseClient.from("tournament_state")
+        .select("state, stopwatch").eq("id", "main").maybeSingle();
+      if (result.error || !result.data) return;
+      state = result.data.state;
+      stopwatch = result.data.stopwatch;
+      render();
     }
 
     function activateUser(user) {
@@ -954,6 +979,7 @@
       const isAdmin = currentUser && currentUser.role === "admin";
       document.getElementById("team-form").hidden = !isAdmin;
       document.getElementById("schedule-btn").hidden = !isAdmin;
+      document.querySelector(".stopwatch-controls").hidden = !isAdmin;
       document.getElementById("view-toggle").hidden = !isAdmin;
       document.getElementById("dashboard-description").textContent = isAdmin
         ? "Kelola tim, jadwal pertandingan, dan klasemen J'MOK Cup dalam satu tempat."
@@ -1031,27 +1057,98 @@
         username.textContent = account.username;
         const role = document.createElement("span");
         role.className = "account-role";
-        role.textContent = "Hanya lihat";
+        role.textContent = account.role === "admin" ? "Admin" : "Hanya lihat";
         const remove = document.createElement("button");
         remove.className = "remove-btn";
         remove.type = "button";
         remove.textContent = "×";
         remove.title = "Hapus akun " + account.username;
         remove.setAttribute("aria-label", "Hapus akun " + account.username);
+        remove.hidden = account.role !== "visitor";
         remove.addEventListener("click", function () { removeAccount(account.id); });
         row.append(avatar, username, role, remove);
         list.appendChild(row);
       });
     }
 
-    function removeAccount(accountId) {
+    async function getFunctionErrorMessage(error) {
+      const response = error && error.context;
+      if (response && typeof response.json === "function") {
+        try {
+          const body = await response.json();
+          if (body && typeof body.error === "string") return body.error;
+        } catch (parseError) {
+          console.error("Could not read the visitor function error response.", parseError);
+        }
+      }
+      return error && error.message ? error.message : "Terjadi kesalahan pada fungsi Supabase.";
+    }
+
+    async function loadAccounts() {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const list = document.getElementById("account-list");
+      list.textContent = "Memuat akun pengunjung...";
+      const result = await supabaseClient
+        .from("profiles")
+        .select("id, username, role")
+        .eq("role", "visitor")
+        .order("username", { ascending: true });
+      if (result.error) {
+        list.textContent = "Akun pengunjung gagal dimuat.";
+        throw result.error;
+      }
+      accounts = result.data;
+      renderAccounts();
+    }
+
+    async function removeAccount(accountId) {
       if (!currentUser || currentUser.role !== "admin") return;
       const account = accounts.find(function (item) { return item.id === accountId; });
       if (!account || !window.confirm("Hapus akun pengunjung " + account.username + "?")) return;
-      accounts = accounts.filter(function (item) { return item.id !== accountId; });
-      persistAccounts();
-      renderAccounts();
-      showToast("Akun pengunjung dihapus.");
+      try {
+        const result = await supabaseClient.functions.invoke("manage-visitors", {
+          body: { action: "delete", id: account.id }
+        });
+        if (result.error) throw result.error;
+        accounts = accounts.filter(function (item) { return item.id !== account.id; });
+        renderAccounts();
+        showToast("Akun pengunjung dihapus.");
+        try {
+          await loadAccounts();
+        } catch (error) {
+          showToast("Akun terhapus, tetapi daftar gagal diperbarui: " + error.message, true);
+        }
+      } catch (error) {
+        showToast("Akun gagal dihapus: " + await getFunctionErrorMessage(error), true);
+      }
+    }
+
+    async function loadProfileAndActivate(authUser) {
+      const result = await supabaseClient
+        .from("profiles")
+        .select("username, role")
+        .eq("id", authUser.id)
+        .maybeSingle();
+      if (result.error) throw new Error("Profil Supabase gagal dimuat: " + result.error.message);
+      if (!result.data || !["admin", "visitor"].includes(result.data.role)) {
+        throw new Error("Profil akun tidak ditemukan atau perannya tidak valid. Hubungi admin.");
+      }
+      currentUser = { id: authUser.id, username: result.data.username, role: result.data.role };
+      await loadSharedState();
+      activateUser({
+        id: authUser.id,
+        username: result.data.username,
+        role: result.data.role
+      });
+      if (result.data.role === "admin") {
+        try {
+          await loadAccounts();
+        } catch (error) {
+          showToast("Akun pengunjung gagal dimuat: " + error.message, true);
+        }
+      } else {
+        window.setInterval(refreshVisitorState, 5000);
+      }
     }
 
     document.getElementById("login-form").addEventListener("submit", async function (event) {
@@ -1060,29 +1157,36 @@
       const password = document.getElementById("login-password").value;
       const error = document.getElementById("login-error");
       error.textContent = "";
-      if (username === "admin" && password === "admin") {
-        activateUser({ username: "admin", role: "admin" });
-        return;
-      }
       try {
-        const passwordHash = await hashPassword(password);
-        const account = accounts.find(function (item) {
-          return item.username.toLocaleLowerCase("id") === username && item.passwordHash === passwordHash;
+        const result = await supabaseClient.auth.signInWithPassword({
+          email: username.includes("@") ? username : username + "@visitors.jmok.invalid",
+          password: password
         });
-        if (!account) {
-          error.textContent = "Username atau password tidak sesuai.";
+        if (result.error) {
+          error.textContent = result.error.code === "invalid_credentials"
+            ? "Username atau password tidak sesuai."
+            : result.error.message;
           return;
         }
-        activateUser({ username: account.username, role: "visitor" });
-      } catch (hashError) {
-        error.textContent = hashError.message;
+        await loadProfileAndActivate(result.data.user);
+      } catch (loginError) {
+        error.textContent = loginError.message || "Username atau password tidak sesuai.";
+        await supabaseClient.auth.signOut();
       }
     });
 
-    document.getElementById("logout-btn").addEventListener("click", function () {
+    document.getElementById("logout-btn").addEventListener("click", async function () {
+      const result = await supabaseClient.auth.signOut();
+      if (result.error) {
+        showToast("Gagal keluar: " + result.error.message, true);
+        return;
+      }
       currentUser = null;
+      accounts = [];
       document.getElementById("app-screen").hidden = true;
       document.getElementById("login-screen").hidden = false;
+      document.getElementById("dashboard-view").hidden = false;
+      document.getElementById("settings-view").hidden = true;
       document.getElementById("login-password").value = "";
       document.getElementById("login-error").textContent = "";
       document.getElementById("login-username").focus();
@@ -1093,6 +1197,11 @@
       document.getElementById("dashboard-view").hidden = showingSettings;
       document.getElementById("settings-view").hidden = !showingSettings;
       this.textContent = showingSettings ? "Dashboard" : "Pengaturan";
+      if (showingSettings) {
+        loadAccounts().catch(function (error) {
+          showToast("Akun pengunjung gagal dimuat: " + error.message, true);
+        });
+      }
     });
 
     document.getElementById("stopwatch-toggle").addEventListener("click", function () {
@@ -1121,21 +1230,35 @@
       const passwordInput = document.getElementById("visitor-password");
       const username = usernameInput.value.trim();
       const normalizedUsername = username.toLocaleLowerCase("id");
-      if (normalizedUsername === "admin" || accounts.some(function (account) {
-        return account.username.toLocaleLowerCase("id") === normalizedUsername;
-      })) {
-        showToast("Username tersebut sudah digunakan.", true);
+      try {
+        const result = await supabaseClient.functions.invoke("manage-visitors", {
+          body: { action: "create", username: normalizedUsername, password: passwordInput.value }
+        });
+        if (result.error) throw result.error;
+        event.currentTarget.reset();
+        showToast("Akun pengunjung berhasil dibuat.");
+        try {
+          await loadAccounts();
+        } catch (error) {
+          showToast("Akun dibuat, tetapi daftar gagal diperbarui: " + error.message, true);
+        }
+      } catch (error) {
+        showToast("Akun gagal dibuat: " + await getFunctionErrorMessage(error), true);
+      }
+    });
+
+    supabaseClient.auth.getSession().then(async function (result) {
+      if (result.error) {
+        document.getElementById("login-error").textContent =
+          "Sesi Supabase gagal diperiksa: " + result.error.message;
         return;
       }
+      if (!result.data.session) return;
       try {
-        const passwordHash = await hashPassword(passwordInput.value);
-        accounts.push({ id: createId(), username: username, passwordHash: passwordHash, role: "visitor" });
-        persistAccounts();
-        event.currentTarget.reset();
-        renderAccounts();
-        showToast("Akun pengunjung berhasil dibuat.");
+        await loadProfileAndActivate(result.data.session.user);
       } catch (error) {
-        showToast("Akun gagal dibuat: " + error.message, true);
+        document.getElementById("login-error").textContent = error.message;
+        await supabaseClient.auth.signOut();
       }
     });
 

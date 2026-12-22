@@ -1,0 +1,4 @@
+project_id = "kgohiolufsabjmrevcif"
+
+[functions.manage-visitors]
+verify_jwt = true
