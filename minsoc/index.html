@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071629">
+  <title>JMOK Cup — Mini Soccer Tournament</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --navy: #071629;
+      --panel: #10233a;
+      --panel-soft: #142a43;
+      --line: rgba(215, 229, 244, .12);
+      --muted: #9aabc0;
+      --text: #f5f7fb;
+      --yellow: #ffd447;
+      --yellow-dark: #f0b900;
+      --green: #63d5a0;
+      --red: #ff8585;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 85% -5%, rgba(35, 91, 137, .28), transparent 35rem),
+        var(--navy);
+    }
+    .auth-screen[hidden], .shell[hidden], .shell [hidden] { display: none !important; }
+    .auth-screen {
+      display: grid;
+      min-height: 100vh;
+      place-items: center;
+      padding: 24px;
+    }
+    .login-card {
+      width: min(100%, 410px);
+      padding: 30px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(16, 35, 58, .96);
+      box-shadow: 0 24px 70px rgba(0,0,0,.32);
+    }
+    .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 30px; }
+    .login-card h1 { margin: 0; font-size: 25px; letter-spacing: -.03em; }
+    .login-card .intro { margin: 8px 0 24px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .login-form { display: grid; gap: 13px; }
+    .login-form label, .account-form label { display: grid; gap: 7px; color: #dce5ef; font-size: 11px; font-weight: 700; }
+    .login-form input, .account-form input {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid rgba(215, 229, 244, .15);
+      border-radius: 9px;
+      outline: none;
+      color: var(--text);
+      background: #0b1c30;
+    }
+    .login-form .primary-btn { margin-top: 5px; padding: 12px; }
+    .login-error { min-height: 16px; color: var(--red); font-size: 11px; }
+    .login-hint {
+      margin-top: 18px;
+      padding: 12px;
+      border: 1px solid rgba(255,212,71,.2);
+      border-radius: 9px;
+      color: #f7dfa0;
+      background: rgba(255,212,71,.06);
+      font-size: 11px;
+      line-height: 1.6;
+    }
+    .login-hint strong { color: var(--yellow); }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .shell { max-width: 1440px; margin: auto; padding: 0 42px 56px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 82px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid rgba(255, 212, 71, .55);
+      border-radius: 13px;
+      color: var(--yellow);
+      background: rgba(255, 212, 71, .08);
+      font-size: 19px;
+    }
+    .brand-name { font-size: 14px; font-weight: 850; letter-spacing: .12em; }
+    .brand-caption { margin-top: 3px; color: var(--muted); font-size: 10px; letter-spacing: .17em; }
+    .admin-badge {
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: #dce5ef;
+      font-size: 12px;
+    }
+    .admin-badge span { color: var(--green); margin-right: 6px; }
+    .user-tools { display: flex; align-items: center; gap: 9px; }
+    .logout-btn {
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: #dce5ef;
+      background: transparent;
+      font-size: 11px;
+    }
+    .logout-btn:hover { border-color: var(--yellow); color: var(--yellow); }
+    .hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 43px 0 29px;
+    }
+    .eyebrow { color: var(--yellow); font-size: 11px; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; }
+    h1 { margin: 8px 0 8px; font-size: clamp(32px, 5vw, 52px); line-height: 1.05; letter-spacing: -.045em; }
+    h1 span { color: var(--yellow); }
+    .hero p { margin: 0; color: var(--muted); font-size: 14px; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 9px; }
+    .meta-chip {
+      padding: 9px 13px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: #d5deea;
+      background: rgba(255,255,255,.025);
+      font-size: 12px;
+    }
+    .meta-chip strong { color: var(--yellow); }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 26px;
+    }
+    .stat {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 91px;
+      padding: 17px 19px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(130deg, rgba(20,42,67,.95), rgba(13,32,53,.86));
+    }
+    .stat-label { color: var(--muted); font-size: 12px; }
+    .stat-value { margin-top: 5px; font-size: 26px; font-weight: 800; }
+    .stat-icon { color: var(--yellow); font-size: 22px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(350px, .9fr); gap: 18px; align-items: start; }
+    .column { display: grid; gap: 18px; }
+    .card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: rgba(16, 35, 58, .92);
+      box-shadow: 0 12px 35px rgba(0,0,0,.12);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 19px 21px;
+      border-bottom: 1px solid var(--line);
+    }
+    .card-title { margin: 0; font-size: 16px; font-weight: 750; }
+    .card-subtitle { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .section-icon { margin-right: 8px; color: var(--yellow); }
+    .card-body { padding: 18px 21px 21px; }
+    .team-form { display: flex; gap: 9px; }
+    .team-form input, .score-input {
+      min-width: 0;
+      border: 1px solid rgba(215, 229, 244, .15);
+      outline: none;
+      color: var(--text);
+      background: #0b1c30;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .team-form input { flex: 1; padding: 11px 12px; border-radius: 9px; }
+    input:focus { border-color: var(--yellow) !important; box-shadow: 0 0 0 3px rgba(255,212,71,.1); }
+    .primary-btn {
+      padding: 10px 15px;
+      border: 0;
+      border-radius: 9px;
+      color: #1c1b13;
+      background: var(--yellow);
+      font-size: 12px;
+      font-weight: 800;
+      transition: background .15s, transform .15s;
+    }
+    .primary-btn:hover { background: #ffe27d; transform: translateY(-1px); }
+    .secondary-btn {
+      padding: 9px 12px;
+      border: 1px solid rgba(255,212,71,.4);
+      border-radius: 8px;
+      color: var(--yellow);
+      background: rgba(255,212,71,.07);
+      font-size: 11px;
+      font-weight: 750;
+    }
+    .secondary-btn:hover { background: rgba(255,212,71,.14); }
+    .team-list { display: grid; gap: 8px; margin-top: 16px; }
+    .account-form { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 9px; }
+    .account-form input { padding: 10px; }
+    .account-list { display: grid; gap: 8px; margin-top: 15px; }
+    .account-row { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid rgba(215,229,244,.08); border-radius: 9px; }
+    .account-row .team-name { font-size: 12px; }
+    .account-role { color: var(--muted); font-size: 10px; }
+    .score-display { min-width: 62px; color: var(--yellow); text-align: center; font-size: 14px; font-weight: 850; }
+    .team-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 11px;
+      border: 1px solid rgba(215,229,244,.08);
+      border-radius: 9px;
+      background: rgba(255,255,255,.02);
+    }
+    .team-avatar {
+      display: grid;
+      flex: 0 0 30px;
+      height: 30px;
+      place-items: center;
+      border-radius: 8px;
+      color: var(--yellow);
+      background: rgba(255,212,71,.1);
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .team-name { flex: 1; overflow-wrap: anywhere; font-size: 13px; font-weight: 650; }
+    .remove-btn {
+      width: 29px;
+      height: 29px;
+      border: 0;
+      border-radius: 7px;
+      color: var(--muted);
+      background: transparent;
+      font-size: 17px;
+    }
+    .remove-btn:hover { color: var(--red); background: rgba(255,133,133,.1); }
+    .empty-note { padding: 18px 8px; color: var(--muted); text-align: center; font-size: 12px; }
+    .teams-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    .teams-count { color: var(--muted); font-size: 11px; }
+    .notice {
+      display: none;
+      margin-top: 13px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255,212,71,.28);
+      border-radius: 8px;
+      color: #ffe68e;
+      background: rgba(255,212,71,.07);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+    .notice.visible { display: block; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: center; white-space: nowrap; }
+    th { padding: 12px 8px; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .05em; }
+    td { padding: 12px 8px; border-top: 1px solid rgba(215,229,244,.08); font-size: 12px; }
+    td.team-cell { text-align: left; font-weight: 650; }
+    .rank { color: var(--muted); }
+    .rank.top { color: var(--yellow); font-weight: 850; }
+    .points { color: var(--yellow); font-size: 13px; font-weight: 850; }
+    .table-empty { padding: 32px 10px; color: var(--muted); font-size: 12px; }
+    .legend { padding: 11px 20px 15px; color: var(--muted); font-size: 10px; }
+    .legend strong { color: #e8edf4; }
+    .fixture-list { display: grid; gap: 14px; }
+    .round-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 8px;
+      color: var(--yellow);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .round-label::after { height: 1px; flex: 1; background: var(--line); content: ""; }
+    .fixture {
+      display: grid;
+      grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+      align-items: center;
+      gap: 9px;
+      padding: 12px 11px;
+      border: 1px solid rgba(215,229,244,.08);
+      border-radius: 10px;
+      background: rgba(255,255,255,.02);
+    }
+    .fixture-team { overflow-wrap: anywhere; font-size: 11px; font-weight: 650; }
+    .fixture-team:last-of-type { text-align: right; }
+    .score-controls { display: flex; align-items: center; gap: 5px; }
+    .score-input {
+      width: 36px;
+      height: 34px;
+      padding: 4px;
+      border-radius: 7px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      appearance: textfield;
+      -moz-appearance: textfield;
+    }
+    .score-input::-webkit-inner-spin-button, .score-input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
+    .score-dash { color: var(--muted); font-size: 12px; }
+    .save-score {
+      display: block;
+      margin: 10px auto 0;
+      padding: 6px 11px;
+      border: 1px solid rgba(215,229,244,.13);
+      border-radius: 7px;
+      color: #dbe5ef;
+      background: rgba(255,255,255,.04);
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .save-score:hover { border-color: var(--yellow); color: var(--yellow); }
+    .score-status { min-height: 14px; margin-top: 5px; color: var(--green); text-align: center; font-size: 10px; }
+    .footer-note { margin: 22px 0 0; color: #788ba2; text-align: center; font-size: 10px; line-height: 1.6; }
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 3;
+      max-width: calc(100vw - 32px);
+      padding: 12px 16px;
+      border: 1px solid rgba(99,213,160,.35);
+      border-radius: 10px;
+      color: #c9f5df;
+      background: #102d2b;
+      box-shadow: 0 12px 30px rgba(0,0,0,.3);
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: .2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    @media (max-width: 900px) {
+      .shell { padding-right: 24px; padding-left: 24px; }
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .column { grid-template-columns: repeat(2, minmax(0,1fr)); align-items: start; }
+      .column > .card:first-child { grid-column: 1 / -1; }
+    }
+    @media (max-width: 600px) {
+      .auth-screen { padding: 16px; }
+      .login-card { padding: 23px; }
+      .shell { padding: 0 15px 34px; }
+      .topbar { min-height: 68px; }
+      .brand-mark { width: 36px; height: 36px; }
+      .admin-badge { padding: 7px 9px; font-size: 10px; }
+      .hero { display: block; padding: 32px 0 22px; }
+      .hero-meta { margin-top: 18px; }
+      .meta-chip { padding: 8px 10px; font-size: 10px; }
+      .stats { gap: 8px; margin-bottom: 16px; }
+      .stat { min-height: 76px; padding: 12px; }
+      .stat-label { font-size: 10px; }
+      .stat-value { font-size: 22px; }
+      .stat-icon { font-size: 17px; }
+      .column { grid-template-columns: minmax(0,1fr); }
+      .column > .card:first-child { grid-column: auto; }
+      .card-head { padding: 16px; }
+      .card-body { padding: 15px 16px 17px; }
+      .account-form { grid-template-columns: minmax(0,1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main class="auth-screen" id="login-screen">
+    <section class="login-card" aria-labelledby="login-heading">
+      <div class="login-brand">
+        <div class="brand-mark" aria-hidden="true">⚽</div>
+        <div>
+          <div class="brand-name">J'MOK CUP</div>
+          <div class="brand-caption">MINI SOCCER TOURNAMENT</div>
+        </div>
+      </div>
+      <div class="eyebrow">Portal turnamen</div>
+      <h1 id="login-heading">Masuk ke J'MOK Cup</h1>
+      <p class="intro">Login sebagai admin untuk mengelola turnamen, atau gunakan akun pengunjung untuk melihat jadwal, skor, dan klasemen.</p>
+      <form class="login-form" id="login-form">
+        <label>Username
+          <input id="login-username" type="text" autocomplete="username" maxlength="24" required>
+        </label>
+        <label>Password
+          <input id="login-password" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="primary-btn" type="submit">Masuk</button>
+        <div class="login-error" id="login-error" role="alert"></div>
+      </form>
+  
+  </main>
+
+  <main class="shell" id="app-screen" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">⚽</div>
+        <div>
+          <div class="brand-name">J'MOK CUP</div>
+          <div class="brand-caption">MINI SOCCER TOURNAMENT</div>
+        </div>
+      </div>
+      <div class="user-tools">
+        <div class="admin-badge"><span>●</span><strong id="session-role">Panel Admin</strong></div>
+        <button class="logout-btn" id="logout-btn" type="button">Keluar</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Musim perdana · 2027</div>
+        <h1>Semua untuk <span>kemenangan.</span></h1>
+        <p id="dashboard-description">Kelola tim, jadwal pertandingan, dan klasemen J'MOK Cup dalam satu tempat.</p>
+      </div>
+      <div class="hero-meta" aria-label="Informasi turnamen">
+        <div class="meta-chip">📅 <strong>2 Januari 2027</strong></div>
+        <div class="meta-chip">📍 BSC Bestindo Sports Center</div>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Ringkasan turnamen">
+      <article class="stat"><div><div class="stat-label">Total Tim</div><div class="stat-value" id="stat-teams">0</div></div><div class="stat-icon">♟</div></article>
+      <article class="stat"><div><div class="stat-label">Total Pertandingan</div><div class="stat-value" id="stat-matches">0</div></div><div class="stat-icon">⚽</div></article>
+      <article class="stat"><div><div class="stat-label">Pertandingan Selesai</div><div class="stat-value" id="stat-played">0</div></div><div class="stat-icon">✓</div></article>
+    </section>
+
+    <div class="layout">
+      <div class="column">
+        <section class="card" aria-labelledby="team-heading">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="team-heading"><span class="section-icon">✦</span>Kelola Tim</h2>
+              <div class="card-subtitle" id="team-subtitle">Tambahkan peserta turnamen. Jadwal akan diperbarui otomatis.</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <form class="team-form" id="team-form">
+              <input id="team-name-input" type="text" maxlength="32" placeholder="Contoh: Garuda FC" aria-label="Nama tim baru" required>
+              <button class="primary-btn" type="submit">＋ Tambah Tim</button>
+            </form>
+            <div class="notice" id="schedule-notice" role="status"></div>
+            <div class="team-list" id="team-list"></div>
+            <div class="teams-foot">
+              <span class="teams-count" id="team-count">0 tim terdaftar</span>
+              <button class="secondary-btn" id="schedule-btn" type="button">↻ Buat Ulang Jadwal</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" id="accounts-card" aria-labelledby="accounts-heading" hidden>
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="accounts-heading"><span class="section-icon">♙</span>Akun Pengunjung</h2>
+              <div class="card-subtitle">Akun ini hanya dapat melihat jadwal, skor, dan klasemen.</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <form class="account-form" id="visitor-form">
+              <label>Username pengunjung
+                <input id="visitor-username" type="text" minlength="3" maxlength="24" pattern="[A-Za-z0-9._\-]+" placeholder="contoh: penonton01" required>
+              </label>
+              <label>Password awal
+                <input id="visitor-password" type="password" minlength="6" autocomplete="new-password" placeholder="Minimal 6 karakter" required>
+              </label>
+              <button class="primary-btn" type="submit">＋ Buat Akun</button>
+            </form>
+            <div class="account-list" id="account-list"></div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="standing-heading">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="standing-heading"><span class="section-icon">▤</span>Klasemen</h2>
+              <div class="card-subtitle">Peringkat dihitung otomatis dari hasil pertandingan.</div>
+            </div>
+            <span class="meta-chip">3 menang · 1 seri · 0 kalah</span>
+          </div>
+          <div class="table-wrap">
+            <table aria-label="Klasemen turnamen">
+              <thead><tr><th>#</th><th style="text-align:left">TIM</th><th>MAIN</th><th>M</th><th>S</th><th>K</th><th>GM</th><th>GK</th><th>SG</th><th>POIN</th></tr></thead>
+              <tbody id="standings-body"></tbody>
+            </table>
+          </div>
+          <div class="legend"><strong>M</strong> menang · <strong>S</strong> seri · <strong>K</strong> kalah · <strong>GM/GK</strong> gol masuk/kebobolan · <strong>SG</strong> selisih gol</div>
+        </section>
+      </div>
+
+      <section class="card" aria-labelledby="fixtures-heading">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="fixtures-heading"><span class="section-icon">◷</span>Jadwal &amp; Skor</h2>
+            <div class="card-subtitle" id="fixtures-subtitle">Masukkan skor akhir untuk memperbarui klasemen.</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="fixture-list" id="fixture-list"></div>
+        </div>
+      </section>
+    </div>
+    <p class="footer-note">Prototipe J'MOK Cup · Data dan akun hanya tersimpan di browser ini (localStorage).<br>Untuk digunakan bersama secara aman, hubungkan ke Supabase Auth dan terapkan kebijakan RLS.</p>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = "jmok-cup-tournament-v1";
+    const ACCOUNTS_STORAGE_KEY = "jmok-cup-visitor-accounts-v1";
+    const initialTeams = [
+      { id: "team-garuda", name: "Garuda FC" },
+      { id: "team-bintang", name: "Bintang Timur" },
+      { id: "team-singa", name: "Singa Muda" },
+      { id: "team-raja", name: "Raja Lapangan" },
+      { id: "team-nusantara", name: "Nusantara United" }
+    ];
+
+    function createId() {
+      return window.crypto && typeof window.crypto.randomUUID === "function"
+        ? window.crypto.randomUUID()
+        : "team-" + Date.now().toString(36) + Math.random().toString(36).slice(2);
+    }
+
+    function matchupKey(homeId, awayId) {
+      return [homeId, awayId].sort().join("::");
+    }
+
+    function generateSchedule(teams, oldMatches) {
+      if (teams.length < 2) return [];
+      const previousScores = new Map();
+      oldMatches.forEach(function (match) {
+        if (match.homeScore !== null && match.awayScore !== null) {
+          previousScores.set(matchupKey(match.homeId, match.awayId), {
+            homeId: match.homeId,
+            awayId: match.awayId,
+            homeScore: match.homeScore,
+            awayScore: match.awayScore
+          });
+        }
+      });
+
+      const rotation = teams.map(function (team) { return team.id; });
+      if (rotation.length % 2 !== 0) rotation.push(null);
+      const rounds = rotation.length - 1;
+      const matches = [];
+
+      for (let round = 0; round < rounds; round += 1) {
+        for (let pair = 0; pair < rotation.length / 2; pair += 1) {
+          const first = rotation[pair];
+          const second = rotation[rotation.length - 1 - pair];
+          if (first === null || second === null) continue;
+
+          const homeId = round % 2 === 0 ? first : second;
+          const awayId = round % 2 === 0 ? second : first;
+          const oldScore = previousScores.get(matchupKey(homeId, awayId));
+          matches.push({
+            id: "round-" + (round + 1) + "-" + matchupKey(homeId, awayId),
+            round: round + 1,
+            homeId: homeId,
+            awayId: awayId,
+            homeScore: oldScore ? (oldScore.homeId === homeId ? oldScore.homeScore : oldScore.awayScore) : null,
+            awayScore: oldScore ? (oldScore.homeId === homeId ? oldScore.awayScore : oldScore.homeScore) : null
+          });
+        }
+        rotation.splice(1, 0, rotation.pop());
+      }
+      return matches;
+    }
+
+    function loadState() {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (!Array.isArray(parsed.teams) || !Array.isArray(parsed.matches)) {
+          throw new Error("Format data turnamen di browser tidak valid.");
+        }
+        return parsed;
+      }
+      return { teams: initialTeams.slice(), matches: generateSchedule(initialTeams, []) };
+    }
+
+    let state;
+    let accounts;
+    try {
+      state = loadState();
+      const savedAccounts = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
+      accounts = savedAccounts ? JSON.parse(savedAccounts) : [];
+      if (!Array.isArray(accounts)) throw new Error("Format akun pengunjung di browser tidak valid.");
+    } catch (error) {
+      document.body.innerHTML = '<main style="max-width:640px;margin:12vh auto;padding:24px;color:#fff;font-family:system-ui"><h1>Data aplikasi tidak dapat dibuka</h1><p>Periksa penyimpanan browser atau hapus data situs untuk memulai ulang.</p><p style="color:#ff8585"></p></main>';
+      document.querySelector("main p:last-child").textContent = error.message;
+      throw error;
+    }
+
+    let currentUser = null;
+
+    function persist() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (error) {
+        showToast("Gagal menyimpan data browser: " + error.message, true);
+        throw error;
+      }
+    }
+
+    function persistAccounts() {
+      try {
+        localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(accounts));
+      } catch (error) {
+        showToast("Gagal menyimpan akun di browser: " + error.message, true);
+        throw error;
+      }
+    }
+
+    async function hashPassword(password) {
+      if (!window.crypto || !window.crypto.subtle) {
+        throw new Error("Browser tidak mendukung penyimpanan akun ini. Buka melalui HTTPS atau localhost.");
+      }
+      const data = new TextEncoder().encode(password);
+      const digest = await window.crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(digest)).map(function (byte) {
+        return byte.toString(16).padStart(2, "0");
+      }).join("");
+    }
+
+    function activateUser(user) {
+      currentUser = user;
+      document.getElementById("login-screen").hidden = true;
+      document.getElementById("app-screen").hidden = false;
+      document.getElementById("session-role").textContent =
+        user.role === "admin" ? "Panel Admin" : "Pengunjung · " + user.username;
+      render();
+    }
+
+    let toastTimer;
+    function showToast(message, isError) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.style.borderColor = isError ? "rgba(255,133,133,.5)" : "";
+      toast.style.color = isError ? "#ffd0d0" : "";
+      toast.classList.add("show");
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(function () { toast.classList.remove("show"); }, 2600);
+    }
+
+    function getStandings() {
+      const stats = new Map(state.teams.map(function (team) {
+        return [team.id, { team: team, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, points: 0 }];
+      }));
+      state.matches.forEach(function (match) {
+        if (match.homeScore === null || match.awayScore === null) return;
+        const home = stats.get(match.homeId);
+        const away = stats.get(match.awayId);
+        if (!home || !away) return;
+        home.played += 1;
+        away.played += 1;
+        home.gf += match.homeScore;
+        home.ga += match.awayScore;
+        away.gf += match.awayScore;
+        away.ga += match.homeScore;
+        if (match.homeScore > match.awayScore) {
+          home.won += 1;
+          home.points += 3;
+          away.lost += 1;
+        } else if (match.homeScore < match.awayScore) {
+          away.won += 1;
+          away.points += 3;
+          home.lost += 1;
+        } else {
+          home.drawn += 1;
+          away.drawn += 1;
+          home.points += 1;
+          away.points += 1;
+        }
+      });
+      return Array.from(stats.values()).sort(function (a, b) {
+        return b.points - a.points ||
+          (b.gf - b.ga) - (a.gf - a.ga) ||
+          b.gf - a.gf ||
+          a.team.name.localeCompare(b.team.name, "id");
+      });
+    }
+
+    function makeCell(text, className) {
+      const cell = document.createElement("td");
+      cell.textContent = text;
+      if (className) cell.className = className;
+      return cell;
+    }
+
+    function renderTeams() {
+      const list = document.getElementById("team-list");
+      const isAdmin = currentUser && currentUser.role === "admin";
+      list.replaceChildren();
+      if (state.teams.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-note";
+        empty.textContent = "Belum ada tim. Tambahkan tim untuk memulai turnamen.";
+        list.appendChild(empty);
+      }
+      state.teams.forEach(function (team) {
+        const row = document.createElement("div");
+        row.className = "team-row";
+        const avatar = document.createElement("span");
+        avatar.className = "team-avatar";
+        avatar.textContent = team.name.trim().slice(0, 2).toUpperCase();
+        const name = document.createElement("span");
+        name.className = "team-name";
+        name.textContent = team.name;
+        row.append(avatar, name);
+        if (isAdmin) {
+          const remove = document.createElement("button");
+          remove.className = "remove-btn";
+          remove.type = "button";
+          remove.textContent = "×";
+          remove.title = "Hapus " + team.name;
+          remove.setAttribute("aria-label", "Hapus tim " + team.name);
+          remove.addEventListener("click", function () { removeTeam(team.id); });
+          row.appendChild(remove);
+        }
+        list.appendChild(row);
+      });
+      document.getElementById("team-count").textContent = state.teams.length + " tim terdaftar";
+    }
+
+    function renderStandings() {
+      const body = document.getElementById("standings-body");
+      body.replaceChildren();
+      if (state.teams.length === 0) {
+        const row = document.createElement("tr");
+        const empty = document.createElement("td");
+        empty.className = "table-empty";
+        empty.colSpan = 10;
+        empty.textContent = "Klasemen akan tampil setelah tim ditambahkan.";
+        row.appendChild(empty);
+        body.appendChild(row);
+        return;
+      }
+      getStandings().forEach(function (item, index) {
+        const row = document.createElement("tr");
+        const rank = makeCell(String(index + 1), index === 0 ? "rank top" : "rank");
+        const team = makeCell(item.team.name, "team-cell");
+        row.append(rank, team,
+          makeCell(String(item.played)),
+          makeCell(String(item.won)),
+          makeCell(String(item.drawn)),
+          makeCell(String(item.lost)),
+          makeCell(String(item.gf)),
+          makeCell(String(item.ga)),
+          makeCell(String(item.gf - item.ga)),
+          makeCell(String(item.points), "points"));
+        body.appendChild(row);
+      });
+    }
+
+    function renderFixtures() {
+      const list = document.getElementById("fixture-list");
+      list.replaceChildren();
+      if (state.teams.length < 2) {
+        const empty = document.createElement("div");
+        empty.className = "empty-note";
+        empty.textContent = "Tambahkan minimal 2 tim untuk membuat jadwal pertandingan.";
+        list.appendChild(empty);
+        return;
+      }
+      const teamsById = new Map(state.teams.map(function (team) { return [team.id, team]; }));
+      const grouped = new Map();
+      state.matches.forEach(function (match) {
+        if (!grouped.has(match.round)) grouped.set(match.round, []);
+        grouped.get(match.round).push(match);
+      });
+
+      grouped.forEach(function (matches, round) {
+        const group = document.createElement("section");
+        const heading = document.createElement("h3");
+        heading.className = "round-label";
+        heading.textContent = "Pekan " + String(round).padStart(2, "0");
+        group.appendChild(heading);
+        list.appendChild(group);
+        matches.forEach(function (match) {
+          const home = teamsById.get(match.homeId);
+          const away = teamsById.get(match.awayId);
+          if (!home || !away) return;
+          const item = document.createElement("article");
+          const fixture = document.createElement("div");
+          fixture.className = "fixture";
+          const homeName = document.createElement("span");
+          homeName.className = "fixture-team";
+          homeName.textContent = home.name;
+          const awayName = document.createElement("span");
+          awayName.className = "fixture-team";
+          awayName.textContent = away.name;
+          const scores = document.createElement("div");
+          scores.className = "score-controls";
+          if (currentUser && currentUser.role === "admin") {
+            const homeScore = makeScoreInput(match.homeScore, "Skor " + home.name);
+            const dash = document.createElement("span");
+            dash.className = "score-dash";
+            dash.textContent = "—";
+            const awayScore = makeScoreInput(match.awayScore, "Skor " + away.name);
+            scores.append(homeScore, dash, awayScore);
+            const save = document.createElement("button");
+            save.type = "button";
+            save.className = "save-score";
+            save.textContent = "Simpan skor";
+            const status = document.createElement("div");
+            status.className = "score-status";
+            save.addEventListener("click", function () {
+              if (!currentUser || currentUser.role !== "admin") return;
+              const homeValue = homeScore.value.trim();
+              const awayValue = awayScore.value.trim();
+              if (homeValue === "" || awayValue === "" ||
+                  !Number.isSafeInteger(Number(homeValue)) || !Number.isSafeInteger(Number(awayValue)) ||
+                  Number(homeValue) < 0 || Number(awayValue) < 0) {
+                showToast("Masukkan skor berupa angka bulat 0 atau lebih.", true);
+                return;
+              }
+              match.homeScore = Number(homeValue);
+              match.awayScore = Number(awayValue);
+              persist();
+              render();
+              showToast("Skor tersimpan dan klasemen diperbarui.");
+            });
+            item.append(fixture, save, status);
+          } else {
+            const result = document.createElement("span");
+            result.className = "score-display";
+            result.textContent = match.homeScore === null ? "VS" : match.homeScore + " - " + match.awayScore;
+            scores.appendChild(result);
+            item.appendChild(fixture);
+          }
+          fixture.append(homeName, scores, awayName);
+          group.appendChild(item);
+        });
+      });
+      if (state.matches.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-note";
+        empty.textContent = "Jadwal pertandingan belum tersedia.";
+        list.appendChild(empty);
+      }
+    }
+
+    function makeScoreInput(value, label) {
+      const input = document.createElement("input");
+      input.className = "score-input";
+      input.type = "number";
+      input.min = "0";
+      input.step = "1";
+      input.inputMode = "numeric";
+      input.value = value === null ? "" : String(value);
+      input.placeholder = "–";
+      input.setAttribute("aria-label", label);
+      return input;
+    }
+
+    function render() {
+      const isAdmin = currentUser && currentUser.role === "admin";
+      document.getElementById("team-form").hidden = !isAdmin;
+      document.getElementById("schedule-btn").hidden = !isAdmin;
+      document.getElementById("accounts-card").hidden = !isAdmin;
+      document.getElementById("dashboard-description").textContent = isAdmin
+        ? "Kelola tim, jadwal pertandingan, dan klasemen J'MOK Cup dalam satu tempat."
+        : "Mode pengunjung: lihat jadwal, skor pertandingan, dan klasemen J'MOK Cup.";
+      document.getElementById("team-subtitle").textContent = isAdmin
+        ? "Tambahkan peserta turnamen. Jadwal akan diperbarui otomatis."
+        : "Daftar tim yang mengikuti turnamen.";
+      document.getElementById("fixtures-subtitle").textContent = isAdmin
+        ? "Masukkan skor akhir untuk memperbarui klasemen."
+        : "Hasil pertandingan dan jadwal turnamen.";
+      renderTeams();
+      renderAccounts();
+      renderStandings();
+      renderFixtures();
+      document.getElementById("stat-teams").textContent = String(state.teams.length);
+      document.getElementById("stat-matches").textContent = String(state.matches.length);
+      document.getElementById("stat-played").textContent = String(state.matches.filter(function (match) {
+        return match.homeScore !== null && match.awayScore !== null;
+      }).length);
+    }
+
+    function refreshSchedule() {
+      state.matches = generateSchedule(state.teams, state.matches);
+      persist();
+      render();
+    }
+
+    function removeTeam(teamId) {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const team = state.teams.find(function (item) { return item.id === teamId; });
+      if (!team) return;
+      if (!window.confirm("Hapus " + team.name + "? Jadwal tim ini akan dihapus dan jadwal turnamen dibuat ulang.")) return;
+      state.teams = state.teams.filter(function (item) { return item.id !== teamId; });
+      refreshSchedule();
+      showToast("Tim dihapus. Jadwal telah diperbarui.");
+    }
+
+    function renderAccounts() {
+      const list = document.getElementById("account-list");
+      list.replaceChildren();
+      if (accounts.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-note";
+        empty.textContent = "Belum ada akun pengunjung.";
+        list.appendChild(empty);
+        return;
+      }
+      accounts.forEach(function (account) {
+        const row = document.createElement("div");
+        row.className = "account-row";
+        const avatar = document.createElement("span");
+        avatar.className = "team-avatar";
+        avatar.textContent = account.username.slice(0, 2).toUpperCase();
+        const username = document.createElement("span");
+        username.className = "team-name";
+        username.textContent = account.username;
+        const role = document.createElement("span");
+        role.className = "account-role";
+        role.textContent = "Hanya lihat";
+        const remove = document.createElement("button");
+        remove.className = "remove-btn";
+        remove.type = "button";
+        remove.textContent = "×";
+        remove.title = "Hapus akun " + account.username;
+        remove.setAttribute("aria-label", "Hapus akun " + account.username);
+        remove.addEventListener("click", function () { removeAccount(account.id); });
+        row.append(avatar, username, role, remove);
+        list.appendChild(row);
+      });
+    }
+
+    function removeAccount(accountId) {
+      if (!currentUser || currentUser.role !== "admin") return;
+      const account = accounts.find(function (item) { return item.id === accountId; });
+      if (!account || !window.confirm("Hapus akun pengunjung " + account.username + "?")) return;
+      accounts = accounts.filter(function (item) { return item.id !== accountId; });
+      persistAccounts();
+      renderAccounts();
+      showToast("Akun pengunjung dihapus.");
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const username = document.getElementById("login-username").value.trim().toLocaleLowerCase("id");
+      const password = document.getElementById("login-password").value;
+      const error = document.getElementById("login-error");
+      error.textContent = "";
+      if (username === "admin" && password === "admin") {
+        activateUser({ username: "admin", role: "admin" });
+        return;
+      }
+      try {
+        const passwordHash = await hashPassword(password);
+        const account = accounts.find(function (item) {
+          return item.username.toLocaleLowerCase("id") === username && item.passwordHash === passwordHash;
+        });
+        if (!account) {
+          error.textContent = "Username atau password tidak sesuai.";
+          return;
+        }
+        activateUser({ username: account.username, role: "visitor" });
+      } catch (hashError) {
+        error.textContent = hashError.message;
+      }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", function () {
+      currentUser = null;
+      document.getElementById("app-screen").hidden = true;
+      document.getElementById("login-screen").hidden = false;
+      document.getElementById("login-password").value = "";
+      document.getElementById("login-error").textContent = "";
+      document.getElementById("login-username").focus();
+    });
+
+    document.getElementById("visitor-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      if (!currentUser || currentUser.role !== "admin") return;
+      const usernameInput = document.getElementById("visitor-username");
+      const passwordInput = document.getElementById("visitor-password");
+      const username = usernameInput.value.trim();
+      const normalizedUsername = username.toLocaleLowerCase("id");
+      if (normalizedUsername === "admin" || accounts.some(function (account) {
+        return account.username.toLocaleLowerCase("id") === normalizedUsername;
+      })) {
+        showToast("Username tersebut sudah digunakan.", true);
+        return;
+      }
+      try {
+        const passwordHash = await hashPassword(passwordInput.value);
+        accounts.push({ id: createId(), username: username, passwordHash: passwordHash, role: "visitor" });
+        persistAccounts();
+        event.currentTarget.reset();
+        renderAccounts();
+        showToast("Akun pengunjung berhasil dibuat.");
+      } catch (error) {
+        showToast("Akun gagal dibuat: " + error.message, true);
+      }
+    });
+
+    document.getElementById("team-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (!currentUser || currentUser.role !== "admin") return;
+      const input = document.getElementById("team-name-input");
+      const name = input.value.trim();
+      if (!name) return;
+      if (state.teams.some(function (team) { return team.name.toLocaleLowerCase("id") === name.toLocaleLowerCase("id"); })) {
+        showToast("Nama tim tersebut sudah terdaftar.", true);
+        return;
+      }
+      state.teams.push({ id: createId(), name: name });
+      refreshSchedule();
+      input.value = "";
+      showToast("Tim ditambahkan dan jadwal diperbarui.");
+    });
+
+    document.getElementById("schedule-btn").addEventListener("click", function () {
+      if (!currentUser || currentUser.role !== "admin") return;
+      if (state.teams.length < 2) {
+        showToast("Tambahkan minimal 2 tim terlebih dahulu.", true);
+        return;
+      }
+      refreshSchedule();
+      showToast("Jadwal dibuat ulang. Skor pertandingan yang sama tetap tersimpan.");
+    });
+
+  </script>
+</body>
+</html>
