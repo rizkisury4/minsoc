@@ -1039,8 +1039,9 @@
         const isAdmin = currentUser && currentUser.role === "admin";
         item.className = "fixture-card";
         item.dataset.matchId = match.id;
+        let handle;
         if (isAdmin) {
-          const handle = document.createElement("button");
+          handle = document.createElement("button");
           handle.type = "button";
           handle.className = "drag-handle";
           handle.setAttribute("aria-label", "Seret untuk mengatur urutan pertandingan");
