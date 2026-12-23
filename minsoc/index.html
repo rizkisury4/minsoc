@@ -390,11 +390,13 @@
     .legend { padding: 11px 20px 15px; color: var(--muted); font-size: 10px; }
     .legend strong { color: #e8edf4; }
     .fixture-list { display: grid; gap: 14px; }
-    .fixture-card[draggable="true"] { cursor: grab; }
-    .fixture-card[draggable="true"]:active { cursor: grabbing; }
     .fixture-card.dragging { opacity: .45; }
     .fixture-card.drag-over { outline: 2px dashed var(--yellow); outline-offset: 3px; }
-    .match-order { margin: 0 0 6px 2px; color: var(--yellow); font-size: 11px; font-weight: 800; letter-spacing: .06em; }
+    .match-order { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px 2px; color: var(--yellow); font-size: 11px; font-weight: 800; letter-spacing: .06em; }
+    .drag-handle { display: grid; width: 40px; height: 36px; place-content: center; gap: 4px; padding: 0; border: 1px solid rgba(215,229,244,.18); border-radius: 8px; color: var(--muted); background: rgba(255,255,255,.04); cursor: grab; touch-action: none; }
+    .drag-handle:active { cursor: grabbing; }
+    .drag-handle:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+    .drag-handle span { display: block; width: 16px; height: 2px; border-radius: 2px; background: currentColor; }
     .fixture {
       display: grid;
       grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
@@ -1036,41 +1038,64 @@
         const matchIndex = state.matches.findIndex(function (entry) { return entry.id === match.id; });
         const isAdmin = currentUser && currentUser.role === "admin";
         item.className = "fixture-card";
-        item.draggable = Boolean(isAdmin);
         item.dataset.matchId = match.id;
         if (isAdmin) {
-          item.addEventListener("dragstart", function (event) {
-            event.dataTransfer.setData("text/plain", match.id);
-            event.dataTransfer.effectAllowed = "move";
+          const handle = document.createElement("button");
+          handle.type = "button";
+          handle.className = "drag-handle";
+          handle.setAttribute("aria-label", "Seret untuk mengatur urutan pertandingan");
+          handle.title = "Seret untuk mengatur urutan pertandingan";
+          handle.innerHTML = "<span></span><span></span><span></span>";
+          let activePointerId = null;
+          handle.addEventListener("pointerdown", function (event) {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            activePointerId = event.pointerId;
+            handle.setPointerCapture(event.pointerId);
             item.classList.add("dragging");
           });
-          item.addEventListener("dragend", function () {
+          handle.addEventListener("pointermove", function (event) {
+            if (event.pointerId !== activePointerId) return;
+            const target = document.elementFromPoint(event.clientX, event.clientY);
+            const targetCard = target && target.closest ? target.closest(".fixture-card") : null;
+            list.querySelectorAll(".drag-over").forEach(function (row) { row.classList.remove("drag-over"); });
+            if (!targetCard || targetCard === item || !list.contains(targetCard)) return;
+            targetCard.classList.add("drag-over");
+            const targetRect = targetCard.getBoundingClientRect();
+            const insertBefore = event.clientY < targetRect.top + targetRect.height / 2;
+            list.insertBefore(item, insertBefore ? targetCard : targetCard.nextSibling);
+          });
+          handle.addEventListener("pointerup", function (event) {
+            if (event.pointerId !== activePointerId) return;
+            activePointerId = null;
             item.classList.remove("dragging");
             list.querySelectorAll(".drag-over").forEach(function (row) { row.classList.remove("drag-over"); });
-          });
-          item.addEventListener("dragover", function (event) {
-            event.preventDefault();
-            item.classList.add("drag-over");
-          });
-          item.addEventListener("dragleave", function () { item.classList.remove("drag-over"); });
-          item.addEventListener("drop", function (event) {
-            event.preventDefault();
-            const draggedId = event.dataTransfer.getData("text/plain");
-            const from = state.matches.findIndex(function (entry) { return entry.id === draggedId; });
-            const to = state.matches.findIndex(function (entry) { return entry.id === match.id; });
-            if (from < 0 || to < 0 || from === to) return;
-            const reordered = state.matches.slice();
-            const moved = reordered.splice(from, 1)[0];
-            reordered.splice(to, 0, moved);
+            const orderedIds = Array.from(list.querySelectorAll(".fixture-card")).map(function (card) {
+              return card.dataset.matchId;
+            });
+            if (orderedIds.length !== state.matches.length) return;
+            const originalIds = state.matches.map(function (entry) { return entry.id; });
+            const changed = orderedIds.some(function (id, index) { return id !== originalIds[index]; });
+            if (!changed) return;
+            const matchesById = new Map(state.matches.map(function (entry) { return [entry.id, entry]; }));
+            const reordered = orderedIds.map(function (id) { return matchesById.get(id); });
             state.matches = reordered;
             persist();
             renderFixtures();
             showToast("Urutan pertandingan disimpan.");
           });
+          handle.addEventListener("pointercancel", function (event) {
+            if (event.pointerId !== activePointerId) return;
+            activePointerId = null;
+            renderFixtures();
+          });
         }
         const order = document.createElement("div");
         order.className = "match-order";
-        order.textContent = "MATCH " + (matchIndex + 1) + (isAdmin ? " · seret untuk mengatur urutan" : "");
+        const orderLabel = document.createElement("span");
+        orderLabel.textContent = "MATCH " + (matchIndex + 1);
+        order.appendChild(orderLabel);
+        if (isAdmin) order.appendChild(handle);
         const fixture = document.createElement("div");
         fixture.className = "fixture";
         const homeName = document.createElement("span");
